@@ -9,14 +9,15 @@
 //
 // During the countdown it shows a note that it is on, with a button to leave
 // this one match alone. In a party, that skip is passed on to the other
-// members who have the extension (see party-skip.js).
+// members who have the extension (see party-skip.js). The note can be folded
+// down to its button, and stays the way it was left.
 
 function createAutoRequeue() {
   const seenConnecting = new Set(); // matches this tab saw in the connect countdown
   const requeued = new Set(); // matches the button was already pressed for
   let skippedMatchId = null; // the match that is not to be requeued
   let skippedByParty = false; // whether a party member skipped it, not you
-  let reminderSize = 'small'; // how much of the note to show: see shared/settings.js
+  let noteFolded = false; // whether the note is folded down to its button
   let observer = null;
 
   const reminder = createReminder(() => {
@@ -33,6 +34,11 @@ function createAutoRequeue() {
     } else {
       partySkip.untell();
     }
+    check();
+  }, () => {
+    // The arrow on the note. Saved, so the note is the same in the next match.
+    noteFolded = !noteFolded;
+    saveSettings({ noteFolded });
     check();
   });
 
@@ -56,13 +62,7 @@ function createAutoRequeue() {
 
   function showReminder(matchId) {
     const skipped = matchId === skippedMatchId;
-    // Hidden means no note as a matter of course. A skipped match still gets
-    // the small one, so a skip can always be seen and undone.
-    if (reminderSize === 'hidden' && !skipped) {
-      reminder.hide();
-      return;
-    }
-    reminder.show({ skipped, byParty: skipped && skippedByParty, small: reminderSize !== 'full' });
+    reminder.show({ skipped, byParty: skipped && skippedByParty, folded: noteFolded });
   }
 
   function check() {
@@ -120,7 +120,7 @@ function createAutoRequeue() {
     useSettings(settings) {
       skippedMatchId = settings.skippedMatchId;
       skippedByParty = settings.skippedByParty;
-      reminderSize = settings.reminderSize;
+      noteFolded = isNoteFolded(settings);
       partySkip.setSeen(settings.partySkipSeen);
       if (observer) check();
     },

@@ -1,7 +1,7 @@
-/* The popup is the extension's name and its settings. The name echoes the
-   first one. Each setting is laid out like a row of Big Walk's settings menu:
-   a small label, then its choices side by side with a slash between them.
-   Colours are FACEIT's own, so it sits next to the site without standing out. */
+/* The popup is the extension's name and one setting. The name echoes the
+   setting. The setting is laid out like a row of Big Walk's settings menu: a
+   small label, then both choices side by side with a slash between them. Colours are FACEIT's own, so it sits
+   next to the site without standing out. */
 
 /* Cooper* Medium by Indestructible Type, a free revival of Oswald Cooper's
    typeface. It ships with the extension under the licence in
@@ -122,17 +122,6 @@ body:not(.ready) .choices {
   visibility: hidden;
 }
 
-/* A setting with three choices. Equal thirds would leave the longest word's
-   blob no room, so each choice is as wide as its word plus an equal share of
-   what is left over, which also makes the gaps between the words equal. */
-.choices.of-three {
-  display: flex;
-}
-
-.of-three .choice {
-  flex: 1 1 auto;
-}
-
 .choice {
   display: flex;
   justify-content: center;
@@ -170,21 +159,6 @@ body:not(.ready) .choices {
 
 #auto-requeue-on:checked + .word {
   color: var(--on);
-}
-
-/* What picking Hidden costs you, in one very small line under the sizes. It
-   is there only while Hidden is the choice in force, and the popup grows by
-   that one line to make room for it. Everything above stays where it was. */
-.warning {
-  display: none;
-  margin: 0;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 14px;
-}
-
-body.ready:has(#reminder-size-hidden:checked) .warning {
-  display: block;
 }
 
 /* The slash between the choices: tall, thin and leaning, drawn as a line. */

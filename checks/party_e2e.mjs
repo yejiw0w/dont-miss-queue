@@ -138,7 +138,7 @@ async function openPlayer(me) {
       const sentence = [...box.querySelectorAll('.dmq-reminder-text')].filter(seen).map((p) => p.textContent).join(' | ');
       const button = [...box.querySelectorAll('.dmq-reminder-action > span')].filter(seen).map((s) => s.textContent).join(' · ');
       const under = box.previousElementSibling?.tagName === 'H5' ? '' : ' (NOT under the timer)';
-      const size = box.classList.contains('dmq-small') ? 'small' : box.classList.contains('dmq-foldable') ? 'opened' : 'full';
+      const size = box.classList.contains('dmq-folded') ? 'folded' : 'open';
       return size + ': ' + (sentence ? sentence + ' ' : '') + '[' + button + ']' + under;
     })()`),
     /** The fold arrow as drawn: whether it is there, where, and what is around it. */
@@ -220,13 +220,8 @@ try {
   await Promise.all(players.map((p) => p.goTo(M1)));
   await Promise.all(players.map((p) => p.countdown()));
   await until(async () => (await Promise.all(players.map((p) => p.note()))).every((n) => n !== 'none'));
-  expect('as installed: the small note is under the timer in every browser', (await Promise.all(players.map((p) => p.note()))).join(' || '), [1, 2, 3].map(() => 'small: [Skip this match]').join(' || '));
+  expect('as installed: the note is under the timer, open, in every browser', (await Promise.all(players.map((p) => p.note()))).join(' || '), [1, 2, 3].map(() => `open: ${ARMED} [Skip this match]`).join(' || '));
   expect('as installed: with its arrow, and nothing saved', `${(await ana.arrow()).shown} ${JSON.stringify(await ana.saved())}`, 'true {}');
-  await ana.shot('0-as-installed-small');
-  // The rest reads the sentences, so everyone picks Full, as they would in the popup.
-  await Promise.all(players.map((p) => p.save({ reminderSize: 'full' })));
-  await sleep(300);
-  expect('Full picked: the sentence and the button in every browser', (await Promise.all(players.map((p) => p.note()))).join(' || '), [1, 2, 3].map(() => `full: ${ARMED} [Skip this match]`).join(' || '));
   await until(() => players.every((p) => p.relayCalls('GET').length >= 1));
   expect('countdown: each asked FACEIT once who is signed in and once who is in the match, with no login token', players.map((p) => p.faceitCalls.join(' ')).join(' || '), [1, 2, 3].map(() => `GET /api/users/v1/sessions/me GET /api/match/v2/match/${M1}`).join(' || '));
   const codeOf = (p) => [...new Set(p.relayCalls().map((r) => r.url))];
@@ -247,15 +242,15 @@ try {
 
   await ana.pressNote();
   await sleep(150);
-  expect('skip: the one who pressed sees it at once', await ana.note(), `full: ${SKIPPED} [Undo]`);
+  expect('skip: the one who pressed sees it at once', await ana.note(), `open: ${SKIPPED} [Undo]`);
   const arrived = Date.now();
   await until(async () => (await ben.note()).includes('party'), 4000, 50);
   console.log(`     the skip reached the party member after ${Date.now() - arrived} ms`);
-  expect('skip: the party member’s note says the party skipped', await ben.note(), `full: ${PARTY_SKIPPED} [Undo]`);
+  expect('skip: the party member’s note says the party skipped', await ben.note(), `open: ${PARTY_SKIPPED} [Undo]`);
   await ben.shot('2-party-skipped-full');
   await sleep(2500);
-  expect('skip: the other party is untouched', await fay.note(), `full: ${ARMED} [Skip this match]`);
-  expect('skip: the one who pressed still reads as their own skip', await ana.note(), `full: ${SKIPPED} [Undo]`);
+  expect('skip: the other party is untouched', await fay.note(), `open: ${ARMED} [Skip this match]`);
+  expect('skip: the one who pressed still reads as their own skip', await ana.note(), `open: ${SKIPPED} [Undo]`);
   expect('skip: one press went to the relay, from the one who pressed', `${relay.seen.filter((r) => r.method === 'POST').length} ${ana.relayCalls('POST').length}`, '1 1');
   const stored = relay.relay.stored();
   expect('skip: the relay holds one code and a time, nothing else', `${stored.length} ${Object.keys(stored[0]).join(',')}`, '1 name,skippedAt,alarmAt');
@@ -265,73 +260,50 @@ try {
 
   await ben.pressNote();
   await sleep(150);
-  expect('undo by the member: armed again', await ben.note(), `full: ${ARMED} [Skip this match]`);
+  expect('undo by the member: armed again', await ben.note(), `open: ${ARMED} [Skip this match]`);
   await sleep(5000);
-  expect('undo by the member: it stays that way while the relay still holds the skip', await ben.note(), `full: ${ARMED} [Skip this match]`);
+  expect('undo by the member: it stays that way while the relay still holds the skip', await ben.note(), `open: ${ARMED} [Skip this match]`);
   expect('undo: nothing was sent for it', relay.seen.filter((r) => r.method === 'POST').length, 1);
 
   await ana.pressNote();
   await sleep(300);
   await ana.pressNote();
   await until(async () => (await ben.note()).includes('party'), 4000, 50);
-  expect('a new press reaches the member again', `${await ben.note()} / ${relay.seen.filter((r) => r.method === 'POST').length} sent`, `full: ${PARTY_SKIPPED} [Undo] / 2 sent`);
+  expect('a new press reaches the member again', `${await ben.note()} / ${relay.seen.filter((r) => r.method === 'POST').length} sent`, `open: ${PARTY_SKIPPED} [Undo] / 2 sent`);
 
-  // The sizes, as drawn.
-  const fullHeight = await ben.noteHeight();
-  await ben.save({ reminderSize: 'small' });
-  await sleep(300);
-  expect('small: the party skip on the button itself', await ben.note(), 'small: [Skipped by your party · Undo]');
-  const smallHeight = await ben.noteHeight();
-  console.log(`     note height: full ${fullHeight}px, small ${smallHeight}px`);
-  expect('small: less than half the height of the full note', smallHeight === 40 && smallHeight < fullHeight / 2, true);
-  await ben.shot('3-party-skipped-small');
-
-  // The fold arrow on the small note.
-  expect('full: no arrow', (await ana.arrow()).shown, false);
-  const folded = await ben.arrow();
-  expect('small: the fold arrow is in the corner, 8px in, pointing down', `${folded.shown} ${folded.size} ${folded.fromCorner} ${folded.points}`, 'true 24x24 8 8 down');
-  expect('small: drawn in the card’s grey, 12px across', folded.drawn, 'rgb(167, 167, 167) 12');
-  expect('small: the skip button stops short of it and stays in the middle of the card', `${folded.clearOfButton} ${folded.buttonCentred}`, 'true true');
-  expect('small: the arrow says what it does', folded.says, 'false Don’t Miss Queue: show the whole note');
-  expect('small: at rest it has no wash, and nothing about it is animated', `${folded.wash} | ${folded.still}`, 'rgba(0, 0, 0, 0) | 0s none none');
-  await ben.pointAtArrow();
-  expect('pointing at the arrow: a faint grey wash, and the note does not change', `${(await ben.arrow()).wash} | ${await ben.note()}`, 'rgba(255, 255, 255, 0.08) | small: [Skipped by your party · Undo]');
-  await ben.pressArrow();
-  expect('arrow pressed: the note opens to its sentence', await ben.note(), `opened: ${PARTY_SKIPPED} [Undo]`);
-  const open = await ben.arrow();
-  expect('arrow pressed: it has not moved, and now points up', `${open.at === folded.at} ${open.fromCorner} ${open.points}`, 'true 8 8 up');
-  expect('arrow pressed: the sentence keeps clear of it, and it offers to fold', `${open.clearOfText} ${open.says}`, 'true true Don’t Miss Queue: fold the note');
+  // Folding the note, as drawn.
   const openHeight = await ben.noteHeight();
-  console.log(`     note height opened with the arrow: ${openHeight}px`);
-  expect('arrow pressed: as tall as the full note', openHeight, fullHeight);
-  expect('arrow pressed: nothing was saved by it', `${(await ben.saved()).reminderSize} ${(await ben.saved()).skippedByParty}`, 'small true');
-  await ben.shot('3b-small-opened-with-the-arrow');
+  const whenOpen = await ben.arrow();
+  expect('open: the fold arrow is in the corner, 8px in, pointing up', `${whenOpen.shown} ${whenOpen.size} ${whenOpen.fromCorner} ${whenOpen.points}`, 'true 24x24 8 8 up');
+  expect('open: drawn in the card’s grey, 12px across, and the sentence keeps clear of it', `${whenOpen.drawn} ${whenOpen.clearOfText}`, 'rgb(167, 167, 167) 12 true');
+  expect('open: the arrow says what it does', whenOpen.says, 'true Don’t Miss Queue: fold the note');
+  expect('open: at rest it has no wash, and nothing about it is animated', `${whenOpen.wash} | ${whenOpen.still}`, 'rgba(0, 0, 0, 0) | 0s none none');
+  await ben.pointAtArrow();
+  expect('pointing at the arrow: a faint grey wash, and the note does not change', `${(await ben.arrow()).wash} | ${await ben.note()}`, `rgba(255, 255, 255, 0.08) | open: ${PARTY_SKIPPED} [Undo]`);
   await ben.pressArrow();
-  expect('arrow pressed again: folded, same height as before', `${await ben.note()} ${await ben.noteHeight()}`, `small: [Skipped by your party · Undo] ${smallHeight}`);
-  expect('…and the arrow is where it was', (await ben.arrow()).at, folded.at);
-  await fay.save({ reminderSize: 'small' });
-  await sleep(300);
-  expect('small, nothing skipped: the button alone', await fay.note(), 'small: [Skip this match]');
+  expect('arrow pressed: the note folds to its button, which says the party skipped', await ben.note(), 'folded: [Skipped by your party · Undo]');
+  const whenFolded = await ben.arrow();
+  expect('arrow pressed: it has not moved, and now points down', `${whenFolded.at === whenOpen.at} ${whenFolded.fromCorner} ${whenFolded.points}`, 'true 8 8 down');
+  expect('folded: the skip button stops short of the arrow and stays in the middle of the card', `${whenFolded.clearOfButton} ${whenFolded.buttonCentred}`, 'true true');
+  expect('folded: the arrow offers to open the note', whenFolded.says, 'false Don’t Miss Queue: show the whole note');
+  const foldedHeight = await ben.noteHeight();
+  console.log(`     note height: open ${openHeight}px, folded ${foldedHeight}px`);
+  expect('folded: less than half the height of the open note', foldedHeight === 40 && foldedHeight < openHeight / 2, true);
+  expect('folded: saved in that browser, and the skip is untouched', `${(await ben.saved()).noteFolded} ${(await ben.saved()).skippedByParty}`, 'true true');
+  await ben.shot('3-party-skipped-folded');
+  expect('folded in one browser only: the others are still open', `${(await ana.note()).split(':')[0]} ${(await fay.note()).split(':')[0]}`, 'open open');
+  await ben.pressArrow();
+  expect('arrow pressed again: open, the height it had, and that is saved too', `${await ben.note()} ${await ben.noteHeight()} ${(await ben.saved()).noteFolded}`, `open: ${PARTY_SKIPPED} [Undo] ${openHeight} false`);
+  expect('…and the arrow is where it was', (await ben.arrow()).at, whenOpen.at);
   await fay.pressArrow();
-  expect('small, nothing skipped, opened: it says whose button this is', await fay.note(), `opened: ${ARMED} [Skip this match]`);
-  await fay.shot('4b-armed-small-opened');
-  await fay.pressArrow();
-  await fay.shot('4-armed-small');
+  expect('folded, nothing skipped: the button alone', await fay.note(), 'folded: [Skip this match]');
+  await fay.shot('4-armed-folded');
   await fay.pressNote();
   await sleep(200);
-  expect('small, skipped by you', await fay.note(), 'small: [Skipped · Undo]');
-  await fay.shot('5-skipped-small');
+  expect('folded, skipped by you', await fay.note(), 'folded: [Skipped · Undo]');
+  await fay.shot('5-skipped-folded');
   await fay.pressNote();
-  await fay.save({ reminderSize: 'hidden' });
-  await sleep(300);
-  expect('hidden, nothing skipped: no note', await fay.note(), 'none');
-  await fay.shot('6-hidden');
-  await ben.save({ reminderSize: 'hidden' });
-  await sleep(300);
-  expect('hidden, skipped by the party: the small note stays so it can be undone', await ben.note(), 'small: [Skipped by your party · Undo]');
-  await ben.save({ reminderSize: 'full' });
-  await fay.save({ reminderSize: 'full' });
-  await sleep(300);
+  await sleep(200);
 
   await Promise.all(players.map((p) => p.dodge(300)));
   await until(async () => (await fay.clicks()) === 1, 3000, 50);
@@ -347,7 +319,7 @@ try {
   await Promise.all(players.map((p) => p.goTo(M2)));
   await Promise.all(players.map((p) => p.countdown()));
   await until(async () => (await Promise.all(players.map((p) => p.note()))).every((n) => n !== 'none'));
-  expect('next match: everyone is armed again', (await Promise.all(players.map((p) => p.note()))).every((n) => n === `full: ${ARMED} [Skip this match]`), true);
+  expect('next match: everyone is armed again, and the one who folded the note still has it folded', (await Promise.all(players.map((p) => p.note()))).join(' || '), [`open: ${ARMED} [Skip this match]`, `open: ${ARMED} [Skip this match]`, 'folded: [Skip this match]'].join(' || '));
   await until(() => players.every((p) => p.relayCalls().some((r) => r.at > Date.now() - 1500)));
   expect('next match: a new code, the old one is not reused', codeOf(ana).length, 2);
   await ben.setHidden(true);
@@ -357,7 +329,7 @@ try {
   await ana.pressNote();
   await sleep(4500);
   expect('background tab: it does not ask the relay', `${ben.relayCalls().length - benAsked} ${fay.relayCalls().length - fayAsked}`, '0 0');
-  expect('background tab: so the party’s skip has not arrived there yet', await ben.note(), `full: ${ARMED} [Skip this match]`);
+  expect('background tab: so the party’s skip has not arrived there yet', await ben.note(), `open: ${ARMED} [Skip this match]`);
   expect('background script put to sleep', `${await ben.stopBackground()} ${await fay.stopBackground()}`, 'true true');
 
   await ben.dodge(0);

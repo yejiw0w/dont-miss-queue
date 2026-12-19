@@ -21,8 +21,8 @@ FACEIT's own requeue button for you as soon as it appears.
   covered again either way.
 - **Party skips.** In a party, one member's skip reaches every member who has
   the extension, so nobody's browser requeues the party by accident.
-- **As much or as little as you like.** The note in the match room can be shown
-  in full, as a single small button, or not at all.
+- **Folds out of the way.** An arrow on the note folds it down to a single
+  button, and it stays the way you left it.
 - **One switch.** The toolbar popup turns the extension on or off, and the
   toolbar icon turns grey while it is off.
 

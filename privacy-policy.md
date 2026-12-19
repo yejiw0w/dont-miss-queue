@@ -1,6 +1,6 @@
 # Don't Miss Queue: Privacy Policy
 
-Last updated: 18 December 2026
+Last updated: 19 December 2026
 
 Don't Miss Queue is a browser extension for faceit.com. It has no accounts, no
 analytics and no advertising. It does not sell or share data.
@@ -10,7 +10,7 @@ analytics and no advertising. It does not sell or share data.
 Kept in your browser's extension storage, on your own device:
 
 - whether the extension is switched on
-- how much of the note in the match room you chose to see
+- whether you folded the note in the match room
 - the ID of the one match that was skipped, and whether you or your party
   skipped it
 - the time of the last party skip the extension has already dealt with

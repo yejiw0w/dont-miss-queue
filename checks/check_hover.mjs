@@ -115,8 +115,8 @@ try {
     <script src="/content/reminder.js"></script>
     <script>
       let skipped = false;
-      const reminder = createReminder(() => { skipped = !skipped; reminder.show({ skipped, byParty: false, small: false }); });
-      reminder.show({ skipped, byParty: false, small: false });
+      const reminder = createReminder(() => { skipped = !skipped; reminder.show({ skipped, byParty: false, folded: false }); });
+      reminder.show({ skipped, byParty: false, folded: false });
     </script></body></html>`;
   const TYPES = { '.css': 'text/css', '.js': 'text/javascript' };
   roomServer = http.createServer((request, response) => {

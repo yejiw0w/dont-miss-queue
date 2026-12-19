@@ -185,13 +185,12 @@ PAGE = r"""<!doctype html>
 // are saved, and listeners hear about a change only when a value really changed.
 (() => {
   const KEY = 'dmq-matchroom-preview';
-  // This page is about the full note, so it starts as if Full had been picked in the popup.
-  let saved = { reminderSize: 'full' };
-  try { saved = { ...saved, ...(JSON.parse(localStorage.getItem(KEY)) ?? {}) }; } catch { saved = { reminderSize: 'full' }; }
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { saved = {}; }
   const listeners = [];
   window.previewStorage = {
     current: () => ({ autoRequeue: true, skippedMatchId: null, ...saved }),
-    clear() { saved = { reminderSize: 'full' }; try { localStorage.removeItem(KEY); } catch {} },
+    clear() { saved = {}; try { localStorage.removeItem(KEY); } catch {} },
     onAnyChange: null,
   };
   window.browser = {

@@ -89,26 +89,6 @@ try {
     };
     return say('auto-requeue-on') + ' / ' + say('auto-requeue-off') + (getComputedStyle(document.querySelector('.choices')).visibility === 'visible' ? '' : ' (hidden)');
   })()`);
-  /** The same for the second setting, the size of the match room note. */
-  const sizes = () => evaluate(page, `(() => {
-    const say = (id) => {
-      const input = document.getElementById(id), word = input.nextElementSibling, cs = getComputedStyle(word);
-      const colour = { 'rgb(255, 75, 0)': 'orange', 'rgb(241, 241, 241)': 'white', 'rgb(167, 167, 167)': 'grey' }[cs.color] ?? cs.color;
-      return word.textContent + (input.checked ? '*' : '') + ' ' + colour + (cs.textDecorationLine === 'underline' ? ' underlined' : '') + (getComputedStyle(word, '::after').visibility === 'visible' ? ' [blob]' : '');
-    };
-    return ['reminder-size-full', 'reminder-size-small', 'reminder-size-hidden'].map(say).join(' / ');
-  })()`);
-  /** The warning line under the sizes: 'not shown', or how it is set when it is on the page. */
-  const warning = () => evaluate(page, `(() => {
-    const w = document.getElementById('hidden-warning'), cs = getComputedStyle(w), b = w.getBoundingClientRect();
-    if (cs.display === 'none' || cs.visibility !== 'visible') return 'not shown';
-    const colour = { 'rgb(167, 167, 167)': 'grey' }[cs.color] ?? cs.color;
-    return 'shown | ' + w.textContent + ' | ' + cs.fontFamily.split(',')[0] + ' ' + cs.fontSize + ' ' + colour + ' | x ' + Math.round(b.left) + ', ' + (b.height <= 14.5 ? 'one line' : Math.round(b.height) + 'px tall') + ', ' + (b.right <= 282 && b.bottom <= document.body.getBoundingClientRect().height ? 'inside the popup' : 'OUTSIDE');
-  })()`);
-  const WARNING = 'shown | You can’t skip the requeue for a dodge you want. | Cooper 11px grey | x 18, one line, inside the popup';
-  /** Where everything above the warning sits, to show that none of it moves. */
-  const above = () => evaluate(page, `[...document.querySelectorAll('.wordmark, .label, .word, .slash, .version')].map((el) => { const b = el.getBoundingClientRect(); return Math.round(b.left * 10) / 10 + ',' + Math.round(b.top * 10) / 10; }).join(' ')`);
-  const middleOf = (inputId) => evaluate(page, `(() => { const b = document.getElementById('${inputId}').nextElementSibling.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
   /** How "Don't" in the name looks. */
   const name = () => evaluate(page, `(() => {
     const title = document.querySelector('.wordmark'), dont = title.querySelector('.dont'), cs = getComputedStyle(dont);
@@ -134,7 +114,7 @@ try {
       still: [getComputedStyle(on).transitionDuration, getComputedStyle(on).animationName, getComputedStyle(on).transform, getComputedStyle(document.querySelector('.choice')).cursor].join(' '),
     };
   })()`);
-  const shot = async (name) => { const { data } = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 300, height: 200, scale: 1 } }, page); writeFileSync(path.join(out, `${name}.png`), Buffer.from(data, 'base64')); };
+  const shot = async (name) => { const { data } = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 300, height: 120, scale: 1 } }, page); writeFileSync(path.join(out, `${name}.png`), Buffer.from(data, 'base64')); };
   const move = ([x, y]) => send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }, page);
   const press = async ([x, y]) => {
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }, page);
@@ -151,7 +131,8 @@ try {
   console.log('     popup:', l.body, '| On half:', l.on, '| slash:', l.slash, '| Off half:', l.off);
   expect('fonts loaded', l.fonts, 'true true');
   expect('opens with On in force, underlined and orange', await face(), 'On* orange underlined / Off grey');
-  expect('opens with Small as the note size, though nothing has been saved', `${await sizes()} ${await saved()}`, 'Full grey / Small* white underlined / Hidden grey {}');
+  expect('one setting, and nothing saved yet', `${await evaluate(page, `document.querySelectorAll('.setting').length + ' setting, ' + document.querySelectorAll('input[type="radio"]').length + ' choices, size setting ' + (document.querySelector('[id^="reminder-size"], #hidden-warning') ? 'still there' : 'gone')`)} ${await saved()}`, '1 setting, 2 choices, size setting gone {}');
+  expect('popup size', l.body, '0 0 300 115.6');
   expect('title', l.title, 'Don’t Miss Queue | Cooper 17px | x 18');
   expect('on: Don’t in the name is orange', await name(), 'Don’t orange, rest white');
   expect('label, lined up with the title', l.label, 'Auto requeue | "Courier Prime Sans" 11px uppercase | x 18');
@@ -177,7 +158,7 @@ try {
   expect('button up: nothing changed, the usual grey again', `${await face()} | ${await blob('auto-requeue-on')}`, 'On* orange underlined [blob] / Off grey | rgb(46, 46, 46) shaped');
   expect('no orange blob anywhere in the stylesheet', await evaluate(page, `fetch('popup.css').then((r) => r.text()).then((t) => /blob-on|4d200e|361b0f/.test(t))`), false);
   expect('its shape file loads', await evaluate(page, `fetch('blob.svg').then((r) => r.ok + ' ' + r.headers.get('content-type'))`), 'true image/svg+xml');
-  expect('the blobs fit inside the popup', await evaluate(page, `(() => { const H = document.body.getBoundingClientRect().height; return [...document.querySelectorAll('.word')].map((w) => { const b = w.getBoundingClientRect(); return b.left - 17 >= 0 && b.right + 17 <= 300 && b.top - 7 >= 0 && b.bottom + 9 <= H; }).join(' '); })()`), 'true true true true true');
+  expect('the blobs fit inside the popup', await evaluate(page, `(() => { const H = document.body.getBoundingClientRect().height; return [...document.querySelectorAll('.word')].map((w) => { const b = w.getBoundingClientRect(); return b.left - 17 >= 0 && b.right + 17 <= 300 && b.top - 7 >= 0 && b.bottom + 9 <= H; }).join(' '); })()`), 'true true');
   await move(OFF_SIDE);
   expect('pointing at Off’s half: the blob moves to Off, nothing else changes', await face(), 'On* orange underlined / Off grey [blob]');
   expect('behind a choice that is not in force, the blob is grey', await blob('auto-requeue-off'), 'rgb(46, 46, 46) shaped');
@@ -215,73 +196,6 @@ try {
   await press(OFF_SIDE);
   await move(OUTSIDE);
 
-  // ------------------------------------------- the second setting: note size
-  const row2 = await evaluate(page, `(() => {
-    const setting = document.querySelectorAll('.setting')[1], label = setting.querySelector('.label'), cs = getComputedStyle(label);
-    const first = document.querySelector('.label'), fcs = getComputedStyle(first);
-    const words = [...setting.querySelectorAll('.word')].map((w) => getComputedStyle(w).fontFamily.split(',')[0] + ' ' + getComputedStyle(w).fontSize);
-    const choices = [...setting.querySelectorAll('.choice')].map((c) => c.getBoundingClientRect());
-    const gaps = [...setting.querySelectorAll('.word')].map((w) => w.getBoundingClientRect());
-    return {
-      label: label.textContent + ' | ' + cs.fontFamily.split(',')[0] + ' ' + cs.fontSize + ' ' + cs.textTransform + ' | x ' + Math.round(label.getBoundingClientRect().left),
-      sameAsFirstLabel: [cs.fontFamily, cs.fontSize, cs.letterSpacing, cs.color].join() === [fcs.fontFamily, fcs.fontSize, fcs.letterSpacing, fcs.color].join(),
-      words: [...new Set(words)].join(),
-      group: setting.getAttribute('role') + ' "' + document.getElementById(setting.getAttribute('aria-labelledby')).textContent + '"',
-      edges: Math.round(choices[0].left) + ' to ' + Math.round(choices[2].right),
-      evenGaps: Math.abs((gaps[1].left - gaps[0].right) - (gaps[2].left - gaps[1].right)) < 1,
-      blobsFit: [...setting.querySelectorAll('.choice')].map((c) => { const w = c.querySelector('.word').getBoundingClientRect(), b = c.getBoundingClientRect(); return w.left - 17 >= b.left && w.right + 17 <= b.right; }).join(' '),
-    };
-  })()`);
-  expect('note size: label, lined up with the first one', row2.label, 'Match room note | "Courier Prime Sans" 11px uppercase | x 18');
-  expect('note size: label set like the first setting’s', row2.sameAsFirstLabel, true);
-  expect('note size: choices set like the first setting’s', row2.words, 'Cooper 22px');
-  expect('note size: read out as', row2.group, 'radiogroup "Match room note"');
-  expect('note size: the three choices reach the popup’s edges', row2.edges, '0 to 300');
-  expect('note size: the gaps between the words are equal', row2.evenGaps, true);
-  expect('note size: each blob fits inside its own choice', row2.blobsFit, 'true true true');
-  expect('note size: Small in force as installed, underlined and white', await sizes(), 'Full grey / Small* white underlined / Hidden grey');
-  expect('warning: not on the page while Small is in force', await warning(), 'not shown');
-  expect('warning: read out with the Hidden choice', await evaluate(page, `document.getElementById('reminder-size-hidden').getAttribute('aria-describedby')`), 'hidden-warning');
-  const sizeBefore = (await layout()).body;
-  const placesBefore = await above();
-  expect('popup size without the warning', sizeBefore, '0 0 300 186');
-  await move(await middleOf('reminder-size-hidden'));
-  expect('note size: pointing at Hidden puts the grey blob behind it, and no warning yet', `${await sizes()} | ${await blob('reminder-size-hidden')} | ${await warning()}`, 'Full grey / Small* white underlined / Hidden grey [blob] | rgb(46, 46, 46) shaped | not shown');
-  await shot('6-pointing-at-hidden');
-  const full = await middleOf('reminder-size-full');
-  await move(full);
-  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: full[0], y: full[1], button: 'left', clickCount: 1 }, page);
-  expect('note size: button down on Full, the blob goes darker and nothing is picked yet', `${await sizes()} | ${await blob('reminder-size-full')}`, 'Full grey [blob] / Small* white underlined / Hidden grey | rgb(35, 35, 35) shaped');
-  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: full[0], y: full[1], button: 'left', clickCount: 1 }, page);
-  await sleep(350);
-  expect('note size: button up, Full in force', await sizes(), 'Full* white underlined [blob] / Small grey / Hidden grey');
-  expect('note size: saved', await saved(), '{"autoRequeue":false,"reminderSize":"full"}');
-  expect('note size: the first setting and the name are untouched', `${await face()} | ${await name()}`, 'On grey / Off* white underlined | Don’t faint crossed, rest white');
-  expect('note size: Full and Small leave the popup the same size', `${(await layout()).body} ${await warning()}`, `${sizeBefore} not shown`);
-
-  await press(await middleOf('reminder-size-hidden'));
-  expect('note size: Hidden in force', `${await sizes()} ${await saved()}`, 'Full grey / Small grey / Hidden* white underlined [blob] {"autoRequeue":false,"reminderSize":"hidden"}');
-  expect('warning: there the moment Hidden is picked, one very small line under the sizes', await warning(), WARNING);
-  expect('warning: the popup grew by that one line', (await layout()).body, '0 0 300 200');
-  expect('warning: nothing above it moved', await above(), placesBefore);
-  expect('warning: it sits under the row and clear of the blob', await evaluate(page, `(() => { const w = document.getElementById('hidden-warning').getBoundingClientRect(), word = document.getElementById('reminder-size-hidden').nextElementSibling.getBoundingClientRect(); return w.top >= word.bottom + 9 - 0.5 && w.top - word.bottom < 16; })()`), true);
-  await move(OUTSIDE);
-  expect('note size: pointer leaves, no blob', await sizes(), 'Full grey / Small grey / Hidden* white underlined');
-  await shot('7-off-and-hidden');
-  expect('note size: nothing in the second row is animated or moves', await evaluate(page, `(() => { const w = document.getElementById('reminder-size-hidden').nextElementSibling, cs = getComputedStyle(w), ws = getComputedStyle(document.getElementById('hidden-warning')); return [cs.transitionDuration, cs.animationName, cs.transform, ws.transitionDuration, ws.animationName].join(' '); })()`), '0s none none 0s none');
-  expect('note size: the toolbar tooltip only follows auto requeue', await tooltip(), "Don't Miss Queue: off");
-  await send('Page.reload', {}, page);
-  await sleep(900);
-  expect('note size: reopened as saved', `${await face()} | ${await sizes()}`, 'On grey / Off* white underlined | Full grey / Small grey / Hidden* white underlined');
-  expect('warning: there when the popup is reopened with Hidden saved', `${await warning() === WARNING} ${(await layout()).body}`, 'true 0 0 300 200');
-  await press(await middleOf('reminder-size-small'));
-  await move(OUTSIDE);
-  expect('warning: gone once Small is picked, and the popup is its first size again', `${await warning()} | ${(await layout()).body} | ${await sizes()}`, `not shown | ${sizeBefore} | Full grey / Small* white underlined / Hidden grey`);
-  expect('…with everything where it was', await above(), placesBefore);
-  await press(await middleOf('reminder-size-full'));
-  await move(OUTSIDE);
-  expect('note size: Full picked', `${await sizes()} ${await saved()}`, 'Full* white underlined / Small grey / Hidden grey {"autoRequeue":false,"reminderSize":"full"}');
-
   // Reopen the popup: it must come up as saved (Off), never showing anything else first.
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     window.__seen = [];
@@ -304,7 +218,7 @@ try {
   await key('ArrowLeft', 37);
   expect('Left arrow: On in force, and the blob shows where the keyboard is', await face(), 'On* orange underlined [blob] / Off grey');
   expect('…and the name follows', await name(), 'Don’t orange, rest white');
-  expect('saved', await saved(), '{"autoRequeue":true,"reminderSize":"full"}');
+  expect('saved', await saved(), '{"autoRequeue":true}');
   expect('toolbar tooltip followed', await tooltip(), "Don't Miss Queue: on");
   await shot('5-on-by-keyboard');
   await key('ArrowRight', 39);
@@ -315,20 +229,10 @@ try {
   await key('Tab', 9);
   expect('first Tab: stays on the choice in force and shows it', `${await face()} | ${(await layout()).focus}`, 'On grey / Off* white underlined [blob] | auto-requeue-off');
   await key('Tab', 9);
-  expect('second Tab: the note size in force, with the blob', `${await face()} | ${await sizes()} | ${(await layout()).focus}`, 'On grey / Off* white underlined | Full* white underlined [blob] / Small grey / Hidden grey | reminder-size-full');
-  await key('ArrowRight', 39);
-  expect('Right arrow there: Small in force', `${await sizes()} ${await saved()}`, 'Full grey / Small* white underlined [blob] / Hidden grey {"autoRequeue":false,"reminderSize":"small"}');
-  await key('ArrowRight', 39);
-  await key('ArrowRight', 39);
-  expect('two more: round past Hidden to Full again', `${await sizes()} ${await saved()}`, 'Full* white underlined [blob] / Small grey / Hidden grey {"autoRequeue":false,"reminderSize":"full"}');
-  expect('…and the first setting was left alone', await face(), 'On grey / Off* white underlined');
-  await key('Tab', 9);
-  expect('third Tab: the version link, underlined', await evaluate(page, `document.activeElement.id + ' ' + getComputedStyle(document.getElementById('version')).textDecorationLine`), 'version underline');
-  expect('…and no blob on the choices', `${await face()} | ${await sizes()}`, 'On grey / Off* white underlined | Full* white underlined / Small grey / Hidden grey');
+  expect('second Tab: the version link, underlined', await evaluate(page, `document.activeElement.id + ' ' + getComputedStyle(document.getElementById('version')).textDecorationLine`), 'version underline');
+  expect('…and no blob on the choices', await face(), 'On grey / Off* white underlined');
   await key('Tab', 9, 8);
-  expect('Shift+Tab: back on the note size in force', `${await sizes()} | ${(await layout()).focus}`, 'Full* white underlined [blob] / Small grey / Hidden grey | reminder-size-full');
-  await key('Tab', 9, 8);
-  expect('Shift+Tab again: back on auto requeue', `${await face()} | ${(await layout()).focus}`, 'On grey / Off* white underlined [blob] | auto-requeue-off');
+  expect('Shift+Tab: back on the choice in force', `${await face()} | ${(await layout()).focus}`, 'On grey / Off* white underlined [blob] | auto-requeue-off');
 
   // The version number is the store link: it opens a tab and leaves the setting alone.
   const box = await evaluate(page, `(() => { const b = document.getElementById('version').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
@@ -341,7 +245,7 @@ try {
   expect('click on the version: tabs opened', opened.length, 1);
   expect('…to the store page for this extension', String(opened[0]?.url).startsWith(`https://chromewebstore.google.com/detail/${id}`), true);
   for (const t of opened) await send('Target.closeTarget', { targetId: t.targetId });
-  expect('…and the setting was left alone', await saved(), '{"autoRequeue":false,"reminderSize":"full"}');
+  expect('…and the setting was left alone', await saved(), '{"autoRequeue":false}');
 
   // The background script after a restart of its own (as when the browser wakes it).
   await send('Target.closeTarget', { targetId: worker.targetId }).catch(() => {});

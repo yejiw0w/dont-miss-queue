@@ -4,6 +4,7 @@
    here can touch FACEIT's own styles. */
 
 .dmq-reminder {
+  position: relative;
   margin: 0 0 24px;
   padding: 12px 14px 6px;
   border-radius: 4px;
@@ -16,9 +17,11 @@
 
 /* The wordings share one spot, and the hidden ones still take up room, so
    the box keeps its height when the wording changes. One shows at a time:
-   on, skipped by you, or skipped by your party. */
+   on, skipped by you, or skipped by your party. They keep clear of the fold
+   arrow in the corner. */
 .dmq-reminder-texts {
   display: grid;
+  padding-right: 22px;
 }
 
 .dmq-reminder-text {
@@ -83,21 +86,21 @@
   background-color: rgb(255 75 0 / 0.24);
 }
 
-/* The small size, picked in the popup: the button alone, in a card with the
-   same 6px above and below it that the button has under it in the full one.
-   The sentences are gone, so a skipped match says so on the button itself, in
-   the card's own grey lettering in front of the orange Undo: "Skipped · Undo".
+/* Folded with the arrow: the button alone, in a card with the same 6px above
+   and below it that the button has under it when the note is open. The
+   sentences are gone, so a skipped match says so on the button itself, in the
+   card's own grey lettering in front of the orange Undo: "Skipped · Undo".
    The button stops 30px short of each side, which leaves the right-hand corner
-   to the fold arrow and keeps the label in the middle of the card. */
-.dmq-reminder.dmq-small {
+   to the arrow and keeps the label in the middle of the card. */
+.dmq-reminder.dmq-folded {
   padding: 6px;
 }
 
-.dmq-small .dmq-reminder-texts {
+.dmq-folded .dmq-reminder-texts {
   display: none;
 }
 
-.dmq-small .dmq-reminder-action {
+.dmq-folded .dmq-reminder-action {
   width: calc(100% - 60px);
   margin: 0 30px;
 }
@@ -111,7 +114,7 @@
   text-transform: none;
 }
 
-.dmq-small.dmq-skipped .dmq-reminder-action-status {
+.dmq-folded.dmq-skipped .dmq-reminder-action-status {
   display: inline;
 }
 
@@ -120,39 +123,26 @@
   margin: 0 7px;
 }
 
-/* The fold arrow in the corner of the small note. It opens the note to its
-   sentence, so you can see what the button belongs to, and folds it again.
-   It is 8px in from the top and the right whether the note is folded or
-   open, so it is still under the pointer for the second press. Open, the
-   sentence keeps clear of it.
+/* The fold arrow in the corner of the note. It folds the note down to its
+   button and opens it again. It is 8px in from the top and the right whether
+   the note is folded or open, so it is still under the pointer for the second
+   press.
    It is grey, not orange, because it changes nothing about the match. Its
    highlight has the same three strengths as the button's. */
 .dmq-reminder-fold {
   all: unset;
-  display: none;
   box-sizing: border-box;
   position: absolute;
   top: 8px;
   right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 24px;
   height: 24px;
   border-radius: 4px;
   cursor: pointer;
   user-select: none;
-}
-
-.dmq-foldable {
-  position: relative;
-}
-
-.dmq-foldable .dmq-reminder-fold {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.dmq-foldable .dmq-reminder-texts {
-  padding-right: 22px;
 }
 
 .dmq-reminder-fold svg {

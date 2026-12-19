@@ -1,46 +1,29 @@
-// The popup that opens from the toolbar icon. It shows each saved setting as
-// a row of choices and saves the one that is picked. The scripts on faceit.com
-// and the toolbar icon are listening for that change, so it takes effect
-// without reloading anything.
+// The popup that opens from the toolbar icon. It shows the saved setting as
+// two choices, On and Off, and saves the one that is picked. The scripts on
+// faceit.com and the toolbar icon are listening for that change, so it takes
+// effect without reloading anything.
 
-const choice = (id) => document.getElementById(id);
-
-// Each setting in the popup, with the saved value every choice stands for.
-const settingChoices = {
-  autoRequeue: [
-    [true, choice('auto-requeue-on')],
-    [false, choice('auto-requeue-off')],
-  ],
-  reminderSize: [
-    ['full', choice('reminder-size-full')],
-    ['small', choice('reminder-size-small')],
-    ['hidden', choice('reminder-size-hidden')],
-  ],
+const autoRequeueChoices = {
+  true: document.getElementById('auto-requeue-on'),
+  false: document.getElementById('auto-requeue-off'),
 };
 
 loadSettings().then((settings) => {
-  for (const [setting, choices] of Object.entries(settingChoices)) {
-    // A saved value that isn't one of the choices counts as never saved.
-    const inForce = choices.find(([value]) => value === settings[setting])
-      ?? choices.find(([value]) => value === DEFAULT_SETTINGS[setting]);
-    inForce[1].checked = true;
-  }
+  const current = autoRequeueChoices[settings.autoRequeue];
+  current.checked = true;
   // Only now are the name and the choices shown, so neither ever appears in
   // the wrong state.
   document.body.classList.add('ready');
-  // The keyboard starts on the first setting's choice in force: an arrow key
-  // switches it.
-  settingChoices.autoRequeue.find(([, input]) => input.checked)[1].focus();
+  // The keyboard starts on the choice in force: an arrow key switches it.
+  current.focus();
 });
 
-for (const [setting, choices] of Object.entries(settingChoices)) {
-  for (const [value, input] of choices) {
-    input.addEventListener('change', () => {
-      if (input.checked) {
-        saveSettings({ [setting]: value });
-      }
-    });
-  }
+for (const [value, choice] of Object.entries(autoRequeueChoices)) {
+  choice.addEventListener('change', () => {
+    if (choice.checked) {
+      saveSettings({ autoRequeue: value === 'true' });
+    }
+  });
 }
 
 // The version number links to this extension's own page in the store it was
@@ -65,8 +48,7 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   document.body.classList.add('keyboard');
-  const onAChoice = Object.values(settingChoices).flat().some(([, input]) => input === document.activeElement);
-  if (event.key === 'Tab' && onAChoice) {
+  if (event.key === 'Tab' && Object.values(autoRequeueChoices).includes(document.activeElement)) {
     event.preventDefault();
   }
 });

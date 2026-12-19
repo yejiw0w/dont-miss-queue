@@ -2,14 +2,10 @@
 // the extension is on and will requeue you if the match is dodged, and the
 // button under it lets you opt this one match out, or back in.
 //
-// It comes in two sizes, picked in the popup: the sentence with the button
-// under it, or the button alone. On its own the button has to say what state
-// the match is in, so a skipped match reads "Skipped · Undo".
-//
-// The small one has a fold arrow in its corner. A button that only says "Skip
-// this match" doesn't say whose it is, so the arrow opens the note to its
-// sentence, and folds it again. Opening it changes nothing that is saved: the
-// next match starts folded.
+// The arrow in its corner folds the note down to the button alone, and opens
+// it again. Which way you left it is saved, so it is the same in the next
+// match. Folded, the button has to say what state the match is in by itself,
+// so a skipped match reads "Skipped · Undo".
 //
 // Pressing a button must not move it, or the pointer would no longer be on it
 // for a second press. So every wording is always in the page, stacked in the
@@ -20,7 +16,7 @@
 const ARROW_POINTING_DOWN = 'M2.5 4.5 6 8l3.5-3.5'; // folded: press to open
 const ARROW_POINTING_UP = 'M2.5 7.5 6 4l3.5 3.5'; // open: press to fold
 
-function createReminder(onButtonPress) {
+function createReminder(onButtonPress, onFoldPress) {
   const box = document.createElement('div');
   box.className = 'dmq-reminder';
   box.setAttribute('role', 'note');
@@ -44,58 +40,44 @@ function createReminder(onButtonPress) {
   button.append(status, label);
   button.addEventListener('click', onButtonPress);
 
-  const fold = document.createElement('button'); // only there at the small size
+  const fold = document.createElement('button');
   fold.type = 'button';
   fold.className = 'dmq-reminder-fold';
   const arrow = drawing('svg', { viewBox: '0 0 12 12', 'aria-hidden': 'true' });
   const arrowLine = drawing('path', { d: ARROW_POINTING_DOWN });
   arrow.append(arrowLine);
   fold.append(arrow);
-  fold.addEventListener('click', () => {
-    opened = !opened;
-    draw();
-  });
+  fold.addEventListener('click', onFoldPress);
 
   box.append(texts, button, fold);
 
-  let asked = null; // what show() was last given
-  let opened = false; // whether the small note has been opened with the arrow
   let showing = null; // the look that is on screen, as its class names
-
-  function draw() {
-    const { skipped, byParty, small } = asked;
-    const folded = small && !opened;
-    const look = ['dmq-reminder', small && 'dmq-foldable', folded && 'dmq-small', skipped && 'dmq-skipped', skipped && byParty && 'dmq-by-party']
-      .filter(Boolean).join(' ');
-    // Only touch the page when something has changed: every change to the
-    // page makes the extension look again, and this must not feed itself.
-    if (showing !== look) {
-      showing = look;
-      box.className = look;
-      status.textContent = !skipped ? '' : byParty ? 'Skipped by your party' : 'Skipped';
-      label.textContent = skipped ? 'Undo' : 'Skip this match';
-      arrowLine.setAttribute('d', folded ? ARROW_POINTING_DOWN : ARROW_POINTING_UP);
-      fold.setAttribute('aria-expanded', String(!folded));
-      fold.setAttribute('aria-label', folded ? 'Don’t Miss Queue: show the whole note' : 'Don’t Miss Queue: fold the note');
-    }
-    placeUnderCountdown(box);
-  }
 
   return {
     /**
      * Puts the note under the countdown.
      *   skipped  this match has been skipped
      *   byParty  ...by someone in your party, not by you
-     *   small    the button alone, with the fold arrow
+     *   folded   the button alone, without the sentence
      */
-    show(look) {
-      asked = look;
-      if (!look.small) opened = false;
-      draw();
+    show({ skipped, byParty, folded }) {
+      const look = ['dmq-reminder', folded && 'dmq-folded', skipped && 'dmq-skipped', skipped && byParty && 'dmq-by-party']
+        .filter(Boolean).join(' ');
+      // Only touch the page when something has changed: every change to the
+      // page makes the extension look again, and this must not feed itself.
+      if (showing !== look) {
+        showing = look;
+        box.className = look;
+        status.textContent = !skipped ? '' : byParty ? 'Skipped by your party' : 'Skipped';
+        label.textContent = skipped ? 'Undo' : 'Skip this match';
+        arrowLine.setAttribute('d', folded ? ARROW_POINTING_DOWN : ARROW_POINTING_UP);
+        fold.setAttribute('aria-expanded', String(!folded));
+        fold.setAttribute('aria-label', folded ? 'Don’t Miss Queue: show the whole note' : 'Don’t Miss Queue: fold the note');
+      }
+      placeUnderCountdown(box);
     },
 
     hide() {
-      opened = false;
       box.remove();
     },
   };

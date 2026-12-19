@@ -11,11 +11,14 @@ const extensionApi = globalThis.browser ?? globalThis.chrome;
 const DEFAULT_SETTINGS = {
   autoRequeue: true,
 
-  // How much of the note in the match room is shown during the countdown:
-  //   'full'    the sentence and the button
-  //   'small'   the button alone, with an arrow that opens the sentence
-  //   'hidden'  nothing, unless the match has been skipped and can be undone
-  reminderSize: 'small',
+  // Whether the note in the match room is folded down to its button. null
+  // means its arrow has never been pressed: see isNoteFolded below.
+  noteFolded: null,
+
+  // Left over from version 0.3.0, which had a size setting for the note in
+  // the popup ('full', 'small' or 'hidden'). It is still read, in
+  // isNoteFolded below, and never saved.
+  reminderSize: null,
 
   // The one match you pressed "Skip this match" on, so it is left alone.
   skippedMatchId: null,
@@ -46,4 +49,14 @@ function onSettingsChanged(listener) {
       loadSettings().then(listener);
     }
   });
+}
+
+/**
+ * Whether the note in the match room is folded down to its button. It is open
+ * until you fold it with its arrow, and stays the way you left it. Someone
+ * who picked Small or Hidden in version 0.3.0's popup, and hasn't pressed the
+ * arrow since, has it folded.
+ */
+function isNoteFolded(settings) {
+  return settings.noteFolded ?? (settings.reminderSize === 'small' || settings.reminderSize === 'hidden');
 }

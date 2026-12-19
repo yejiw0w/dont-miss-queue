@@ -135,7 +135,7 @@ async function openPlayer(me) {
       const sentence = [...box.querySelectorAll('.dmq-reminder-text')].filter(seen).map((p) => p.textContent).join(' | ');
       const button = [...box.querySelectorAll('.dmq-reminder-action > span')].filter(seen).map((s) => s.textContent).join(' · ');
       const under = box.previousElementSibling?.tagName === 'H5' ? '' : ' (NOT under the timer)';
-      const size = box.classList.contains('dmq-small') ? 'small' : box.classList.contains('dmq-foldable') ? 'opened' : 'full';
+      const size = box.classList.contains('dmq-folded') ? 'folded' : 'open';
       return size + ': ' + (sentence ? sentence + ' ' : '') + '[' + button + ']' + under;
     })()`),
     /** The fold arrow as drawn: whether it is there, where, and what is around it. */
@@ -202,6 +202,9 @@ async function openPlayer(me) {
   return player;
 }
 
+const ARMED = 'open: Don’t Miss Queue is on. If this match is dodged, you’ll be put back in the queue. [Skip this match]';
+const SKIPPED = 'open: Don’t Miss Queue won’t requeue you after this match. [Undo]';
+const PARTY_SKIPPED = 'open: Don’t Miss Queue won’t requeue you after this match: your party skipped it. [Undo]';
 const players = [];
 try {
   const [ana, ben, fay] = await Promise.all(['ana', 'ben', 'fay'].map(openPlayer));
@@ -212,32 +215,32 @@ try {
   await Promise.all(players.map((p) => p.goTo(M1)));
   await Promise.all(players.map((p) => p.countdown()));
   await until(async () => (await Promise.all(players.map((p) => p.note()))).every((n) => n !== 'none'));
-  expect('as shipped: the small note under the timer in every browser', (await Promise.all(players.map((p) => p.note()))).join(' || '), [1, 2, 3].map(() => 'small: [Skip this match]').join(' || '));
+  expect('as shipped: the note is under the timer, open, in every browser', (await Promise.all(players.map((p) => p.note()))).join(' || '), [1, 2, 3].map(() => ARMED).join(' || '));
   await sleep(2500); // every browser has found its party and asked the relay at least once
 
   await ana.pressNote();
   await sleep(150);
-  expect('skip: the one who pressed sees it at once', await ana.note(), 'small: [Skipped · Undo]');
+  expect('skip: the one who pressed sees it at once', await ana.note(), SKIPPED);
   const pressedAt = Date.now();
   await until(async () => (await ben.note()).includes('party'), 6000, 50);
   console.log(`     through the live relay, the skip reached the party member after ${Date.now() - pressedAt} ms`);
-  expect('skip: the party member’s note says the party skipped', await ben.note(), 'small: [Skipped by your party · Undo]');
+  expect('skip: the party member’s note says the party skipped', await ben.note(), PARTY_SKIPPED);
   await ben.shot('1-party-skip-through-the-live-relay');
   await sleep(3000);
-  expect('skip: the other party is untouched, and the presser still reads as their own', `${await fay.note()} | ${await ana.note()}`, 'small: [Skip this match] | small: [Skipped · Undo]');
+  expect('skip: the other party is untouched, and the presser still reads as their own', `${await fay.note()} | ${await ana.note()}`, `${ARMED} | ${SKIPPED}`);
   const benSaved = await ben.saved();
   expect('skip: saved in the member’s browser as a party skip, with the relay’s time', `${benSaved.skippedMatchId === M1} ${benSaved.skippedByParty} ${Number.isInteger(benSaved.partySkipSeen?.at)}`, 'true true true');
 
   await ben.pressNote();
   await sleep(150);
-  expect('undo by the member: armed again', await ben.note(), 'small: [Skip this match]');
+  expect('undo by the member: armed again', await ben.note(), ARMED);
   await sleep(5000);
-  expect('undo by the member: it stays that way while the relay still holds the skip', await ben.note(), 'small: [Skip this match]');
+  expect('undo by the member: it stays that way while the relay still holds the skip', await ben.note(), ARMED);
   await ana.pressNote();
   await sleep(400);
   await ana.pressNote();
   await until(async () => (await ben.note()).includes('party'), 6000, 50);
-  expect('a new press reaches the member again', await ben.note(), 'small: [Skipped by your party · Undo]');
+  expect('a new press reaches the member again', await ben.note(), PARTY_SKIPPED);
 
   await Promise.all(players.map((p) => p.dodge(300)));
   await until(async () => (await fay.clicks()) === 1, 4000, 50);
@@ -251,14 +254,14 @@ try {
   await Promise.all(players.map((p) => p.goTo(M2)));
   await Promise.all(players.map((p) => p.countdown()));
   await until(async () => (await Promise.all(players.map((p) => p.note()))).every((n) => n !== 'none'));
-  expect('next match: everyone is armed again', (await Promise.all(players.map((p) => p.note()))).every((n) => n === 'small: [Skip this match]'), true);
+  expect('next match: everyone is armed again', (await Promise.all(players.map((p) => p.note()))).every((n) => n === ARMED), true);
   await sleep(2500);
   await ben.setHidden(true);
   await fay.setHidden(true);
   await sleep(2600);
   await ana.pressNote();
   await sleep(4000);
-  expect('background tab: the party’s skip has not arrived there', await ben.note(), 'small: [Skip this match]');
+  expect('background tab: the party’s skip has not arrived there', await ben.note(), ARMED);
   expect('background scripts put to sleep', `${await ben.stopBackground()} ${await fay.stopBackground()}`, 'true true');
   await ben.dodge(0);
   await fay.dodge(0);

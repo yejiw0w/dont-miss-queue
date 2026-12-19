@@ -1,5 +1,5 @@
 """Builds a live preview of what is new in the next version of Don't Miss Queue:
-party skips, and the size of the note in the match room.
+party skips, and folding the note in the match room.
 
 The pages load the extension's own match-room files straight from the
 extension folder, and the popup shown on them is the extension's own popup, so
@@ -105,7 +105,7 @@ PAGE = r"""<!doctype html>
   .elsewhere b { display: block; margin-bottom: 4px; color: #f1f1f1; font-size: 16px; }
   .standin-note { margin-top: 10px; color: #6f6f6f; font-size: 12px; }
 
-  iframe.popup { display: block; width: 300px; height: 187px; border: 1px solid #2a2a2a; border-radius: 8px; background: #121212; }
+  iframe.popup { display: block; width: 300px; height: 116px; border: 1px solid #2a2a2a; border-radius: 8px; background: #121212; }
 
   /* This page's own controls. Nothing here is part of the extension. */
   .panel > section { margin-bottom: 24px; }
@@ -155,7 +155,7 @@ PAGE = r"""<!doctype html>
     lastCode: null,      // the code the extension last used on the relay
     onRelayCall: null,   // (action) => {}
     onAnyChange: null,
-    current: () => ({ autoRequeue: true, reminderSize: 'small', skippedMatchId: null, skippedByParty: false, ...saved }),
+    current: () => ({ autoRequeue: true, noteFolded: null, skippedMatchId: null, skippedByParty: false, ...saved }),
     clear() { try { localStorage.removeItem(KEY); } catch {} },
     setParty(inParty) { preview.inParty = inParty; keep(); },
     /** A party member's browser tells the relay. */
@@ -223,7 +223,7 @@ PAGE = r"""<!doctype html>
 </script>
 </head>
 <body>
-<h1>Next version preview: party skips and the size of the note</h1>
+<h1>Preview: party skips and folding the note</h1>
 <p class="lede">The note, the popup and every decision on this page are <b>the extension’s own files</b>, read straight from
   the <code>extension</code> folder. Four things are stand-ins: FACEIT’s match room, FACEIT’s answers about who is in the
   match, the browser’s storage, and the relay that passes a skip between party members.</p>
@@ -298,9 +298,8 @@ PAGE = r"""<!doctype html>
     <li>A skip you undid does not come back. A new press by a party member does.</li>
     <li>A tab in the background does not ask the relay. At the moment of a dodge it asks once, so a skip pressed in the meantime still counts. If the relay doesn’t answer within a second, Play is pressed anyway.</li>
     <li>Alone, the extension never contacts the relay at all.</li>
-    <li>Small shows the button without the sentence, with a fold arrow in its corner. The arrow opens the note to its sentence, which names the extension, and folds it again. It changes nothing that is saved: the next match starts folded.</li>
-    <li>Small is what a new install starts with.</li>
-    <li>Hidden shows nothing, unless the match has been skipped: then the small note is there so the skip can be seen and undone. While Hidden is picked, the popup grows by one line that says what it costs you.</li>
+    <li>The arrow in the note’s corner folds it down to its button and opens it again. The note is open when the extension is installed, and after that it stays the way you left it, in every match and every tab.</li>
+    <li>Folded, the button says what state the match is in by itself: “Skipped · Undo”, or “Skipped by your party · Undo”.</li>
   </ul>
 </div>
 
@@ -323,30 +322,27 @@ PAGE = r"""<!doctype html>
   const realPlacement = placeUnderCountdown;
   let made = null;
   placeUnderCountdown = (element) => { made = element; };
-  const copyOf = (look, opened = false) => {
-    createReminder(() => {}).show(look);
-    if (opened) made.querySelector('.dmq-reminder-fold').click(); // the real arrow, pressed once
+  const copyOf = (look) => {
+    createReminder(() => {}, () => {}).show(look);
     const copy = made.cloneNode(true);
     copy.querySelectorAll('button').forEach((button) => { button.tabIndex = -1; });
     return copy;
   };
-  const states = (small) => [['Armed', { skipped: false, byParty: false, small }], ['Skipped by you', { skipped: true, byParty: false, small }], ['Skipped by your party', { skipped: true, byParty: true, small }]];
+  const states = (folded) => [['Armed', { skipped: false, byParty: false, folded }], ['Skipped by you', { skipped: true, byParty: false, folded }], ['Skipped by your party', { skipped: true, byParty: true, folded }]];
   const rows = [
-    ['Full', states(false)],
-    ['Small', states(true)],
-    ['Small, opened with its arrow', states(true).map(([caption, look]) => [caption, look, true])],
-    ['Hidden', [['Armed', null], ...states(true).slice(1)]],
+    ['Open, as installed', states(false)],
+    ['Folded with the arrow', states(true)],
   ];
   for (const [size, states] of rows) { // (each row's own list of states)
     const title = document.createElement('h3');
     title.textContent = size;
     gallery.append(title);
-    for (const [caption, look, opened] of states) {
+    for (const [caption, look] of states) {
       const figure = document.createElement('figure');
       const label = document.createElement('figcaption');
       label.textContent = caption;
       figure.append(label);
-      if (look) figure.append(copyOf(look, opened));
+      if (look) figure.append(copyOf(look));
       else { const none = document.createElement('div'); none.className = 'nothing'; none.textContent = 'no note'; figure.append(none); }
       gallery.append(figure);
     }
@@ -459,7 +455,7 @@ PAGE = r"""<!doctype html>
     } else if (look === 'armed') {
       say('The note appeared under the timer.', true);
     } else if (roomState === 'connecting') {
-      say(preview.current().autoRequeue ? 'No note: its size is set to Hidden.' : 'The note left: auto requeue is off.', true);
+      say('The note left: auto requeue is off.', true);
     }
   }
   new MutationObserver(() => setTimeout(readNote, 0)).observe(room, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });

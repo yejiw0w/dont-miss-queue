@@ -31,18 +31,17 @@ try {
   const press = async (selector) => click(await middle(selector));
   const inFrame = (frame, id) => run(`(() => { const f = document.querySelector(${JSON.stringify(frame)}); f.scrollIntoView({ block: 'center' }); const fr = f.getBoundingClientRect(), b = f.contentDocument.getElementById('${id}').nextElementSibling.getBoundingClientRect(); return [fr.left + f.clientLeft + b.left + b.width / 2, fr.top + f.clientTop + b.top + b.height / 2]; })()`);
   const inPopup = (id) => inFrame('#real-popup', id);
-  const warningIn = (frame) => run(`(() => { const f = document.querySelector(${JSON.stringify(frame)}), w = f.contentDocument.getElementById('hidden-warning'), cs = f.contentWindow.getComputedStyle(w); return (cs.visibility === 'visible' && cs.display !== 'none' ? 'shown' : 'not shown') + ', frame ' + f.clientHeight + 'px'; })()`);
   const note = () => run(`(() => {
     const box = document.querySelector('#room .dmq-reminder');
     if (!box) return 'none';
     const seen = (el) => getComputedStyle(el).visibility === 'visible' && el.getClientRects().length > 0;
     const sentence = [...box.querySelectorAll('.dmq-reminder-text')].filter(seen).map((p) => p.textContent).join(' | ');
     const button = [...box.querySelectorAll('.dmq-reminder-action > span')].filter(seen).map((s) => s.textContent).join(' · ');
-    return (box.classList.contains('dmq-small') ? 'small' : box.classList.contains('dmq-foldable') ? 'opened' : 'full') + ': ' + (sentence ? sentence + ' ' : '') + '[' + button + ']';
+    return (box.classList.contains('dmq-folded') ? 'folded' : 'open') + ': ' + (sentence ? sentence + ' ' : '') + '[' + button + ']';
   })()`);
   const log = () => run(`[...document.querySelectorAll('#log li')].map((l) => l.textContent).join(' // ')`);
   const roomText = () => run(`document.getElementById('room').innerText.replace(/\\s+/g, ' ').trim()`);
-  const ARMED = 'full: Don’t Miss Queue is on. If this match is dodged, you’ll be put back in the queue. [Skip this match]';
+  const ARMED = 'open: Don’t Miss Queue is on. If this match is dodged, you’ll be put back in the queue. [Skip this match]';
   const shot = async (name) => {
     const size = await run('[document.documentElement.scrollWidth, document.documentElement.scrollHeight]');
     await run('window.scrollTo(0, 0)');
@@ -52,42 +51,37 @@ try {
 
   await until(`!!document.querySelector('#room .dmq-reminder')`);
   await sleep(600);
-  const SMALL = 'small: [Skip this match]';
-  expect('as installed: the small note is under the timer', await note(), SMALL);
-  expect('the real popup is on the page, as installed: On, and Small', await run(`(() => { const d = document.getElementById('real-popup').contentDocument; return d.getElementById('version').textContent + ' ' + d.body.classList.contains('ready') + ' ' + d.getElementById('auto-requeue-on').checked + ' ' + d.getElementById('reminder-size-small').checked; })()`), `v${version} true true true`);
+  const FOLDED = 'folded: [Skip this match]';
+  expect('as installed: the note is under the timer, open', await note(), ARMED);
+  expect('the real popup is on the page, as installed: one setting, On', await run(`(() => { const d = document.getElementById('real-popup').contentDocument; return d.getElementById('version').textContent + ' ' + d.body.classList.contains('ready') + ' ' + d.getElementById('auto-requeue-on').checked + ' ' + d.querySelectorAll('.setting').length; })()`), `v${version} true true 1`);
   expect('its frame is as tall as the popup', await run(`(() => { const f = document.getElementById('real-popup'); return Math.abs(f.clientHeight - f.contentDocument.body.getBoundingClientRect().height) <= 1; })()`), true);
   expect('the popup’s fonts loaded', await run(`(() => { const d = document.getElementById('real-popup').contentDocument; return d.fonts.check('500 22px Cooper') + ' ' + d.fonts.check('11px "Courier Prime Sans"'); })()`), 'true true');
-  expect('every state of the note is laid out', await run(`document.querySelectorAll('#gallery figure .dmq-reminder').length + ' notes, ' + document.querySelectorAll('#gallery .nothing').length + ' empty'`), '11 notes, 1 empty');
-  expect('the small ones carry the arrow, the full ones do not', await run(`[...document.querySelectorAll('#gallery figure .dmq-reminder')].map((n) => (getComputedStyle(n.querySelector('.dmq-reminder-fold')).display === 'none' ? '-' : n.classList.contains('dmq-small') ? 'v' : '^')).join('')`), '---vvv^^^vv');
+  expect('every state of the note is laid out, open and folded', await run(`[...document.querySelectorAll('#gallery figure .dmq-reminder')].map((n) => (n.classList.contains('dmq-folded') ? 'v' : '^')).join('')`), '^^^vvv');
   await shot('1-as-opened');
 
-  await click(await inPopup('reminder-size-full'));
-  expect('popup, Full: the sentence appears at once', await note(), ARMED);
-  await click(await inPopup('reminder-size-small'));
-  expect('popup, Small: the note shrinks at once', await note(), SMALL);
   await press('#room .dmq-reminder-fold');
-  expect('the arrow on the small note opens it to its sentence', await note(), 'opened: Don’t Miss Queue is on. If this match is dodged, you’ll be put back in the queue. [Skip this match]');
-  expect('…and the popup still says Small', await run(`document.getElementById('real-popup').contentDocument.getElementById('reminder-size-small').checked`), true);
+  expect('the arrow folds the note to its button', await note(), FOLDED);
+  expect('…and that is saved', await run(`preview.current().noteFolded`), true);
+  await shot('1b-folded');
+  await press('#next');
+  await until(`!!document.querySelector('#room .dmq-reminder')`);
+  await sleep(400);
+  expect('the next match starts folded', `${await note()} ${await run('location.pathname.includes("1-preview-0002")')}`, `${FOLDED} true`);
   await press('#room .dmq-reminder-fold');
-  expect('…and folds it again', await note(), 'small: [Skip this match]');
-  await shot('1b-small-with-arrow');
-  expect('popup, before Hidden: no warning', await warningIn('#real-popup'), 'not shown, frame 187px');
-  await click(await inPopup('reminder-size-hidden'));
-  expect('popup, Hidden: the note goes', await note(), 'none');
-  await sleep(150);
-  expect('popup, Hidden: the warning shows, and the popup has grown by its one line', await warningIn('#real-popup'), 'shown, frame 201px');
-  await shot('1c-hidden-with-warning');
-  await click(await inPopup('reminder-size-full'));
-  expect('popup, Full: it is back', await note(), ARMED);
+  expect('the arrow opens it again', await note(), ARMED);
+  await click(await inPopup('auto-requeue-off'));
+  expect('popup, Off: the note leaves', await note(), 'none');
+  await click(await inPopup('auto-requeue-on'));
+  expect('popup, On: the note is back, open as it was left', await note(), ARMED);
 
   await press('#friend-skips');
   await until(`!!document.querySelector('#room .dmq-by-party')`);
-  expect('a party member presses Skip: the note says so', await note(), 'full: Don’t Miss Queue won’t requeue you after this match: your party skipped it. [Undo]');
+  expect('a party member presses Skip: the note says so', await note(), 'open: Don’t Miss Queue won’t requeue you after this match: your party skipped it. [Undo]');
   expect('…and the log says how long it took', /A party member pressed Skip this match\. \/\/ Don’t Miss Queue heard it (\d+ ms|\d\.\d s) later/.test(await log()), true);
-  await click(await inPopup('reminder-size-hidden'));
-  expect('Hidden while skipped by the party: the small note stays', await note(), 'small: [Skipped by your party · Undo]');
-  await shot('2-party-skip-hidden-size');
-  await click(await inPopup('reminder-size-full'));
+  await press('#room .dmq-reminder-fold');
+  expect('folded while skipped by the party: the button says so', await note(), 'folded: [Skipped by your party · Undo]');
+  await shot('2-party-skip-folded');
+  await press('#room .dmq-reminder-fold');
   await press('#room .dmq-reminder-action');
   expect('Undo: armed again', await note(), ARMED);
   await sleep(4500);
@@ -106,7 +100,7 @@ try {
   await press('#next');
   await until(`!!document.querySelector('#room .dmq-reminder')`);
   await sleep(500);
-  expect('next match: armed again, in room 2', `${await note() === ARMED} ${await run('location.pathname.includes("1-preview-0002")')}`, 'true true');
+  expect('next match: armed again, in room 3', `${await note() === ARMED} ${await run('location.pathname.includes("1-preview-0003")')}`, 'true true');
   await press('[data-relay="no"]');
   await press('[data-state="cancelled"]');
   await until(`document.getElementById('room').innerText.includes('Searching')`, 5000);
@@ -132,7 +126,7 @@ try {
   await press('#reset');
   await until(`!!document.querySelector('#room .dmq-reminder')`);
   await sleep(400);
-  expect('start over: room 1, the small note, in a party, popup as installed', `${await run('location.pathname.includes("1-preview-0001")')} ${await note() === SMALL} ${await run('preview.inParty')} ${await run(`document.getElementById('real-popup').contentDocument.getElementById('reminder-size-small').checked`)} ${await warningIn('#real-popup')}`, 'true true true true not shown, frame 187px');
+  expect('start over: room 1, the note open, in a party', `${await run('location.pathname.includes("1-preview-0001")')} ${await note() === ARMED} ${await run('preview.inParty')}`, 'true true true');
   expect('errors on the page', chrome.errors().join('; '), '');
 } catch (error) {
   failed += 1;

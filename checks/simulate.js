@@ -148,7 +148,7 @@ function openTab(storage, pathname, { relay = null, background = null, faceit = 
     context,
   );
   // The box holds [the wordings, the button]; its class says which wording shows.
-  // The button holds [a status only seen at the small size, the label].
+  // The button holds [a status only seen while folded, the label].
   const reminderButton = () => page.reminderBox.children[1];
   page.reminderWords = () => {
     const [armed, skipped, partySkipped] = page.reminderBox.children[0].children;
@@ -158,20 +158,18 @@ function openTab(storage, pathname, { relay = null, background = null, faceit = 
   };
   page.reminderAction = () => reminderButton().children[1].textContent;
   page.reminderStatus = () => reminderButton().children[0].textContent;
-  /** What is on screen: 'none', or the size and what the button reads at that size. */
+  /** What is on screen: 'none', the open note's sentence and button, or the folded note's button alone. */
   page.note = () => {
     if (!page.reminderShown) return 'none';
     const look = page.reminderBox.className;
-    // 'opened' is the small note after its fold arrow has been pressed.
-    if (!look.includes('dmq-small')) return `${look.includes('dmq-foldable') ? 'opened' : 'full'}: ${page.reminderWords()} [${page.reminderAction()}]`;
-    return `small: [${[look.includes('dmq-skipped') ? page.reminderStatus() : '', page.reminderAction()].filter(Boolean).join(' · ')}]`;
+    if (!look.includes('dmq-folded')) return `open: ${page.reminderWords()} [${page.reminderAction()}]`;
+    return `folded: [${[look.includes('dmq-skipped') ? page.reminderStatus() : '', page.reminderAction()].filter(Boolean).join(' · ')}]`;
   };
   // The fold arrow is the box's third child; it holds the drawing, which holds the line.
   const foldButton = () => page.reminderBox.children[2];
   page.pressFold = () => foldButton().handlers.click();
-  /** Whether the note has an arrow, and what the arrow says about itself. */
+  /** What the arrow says about itself. */
   page.arrow = () => {
-    if (!page.reminderBox.className.includes('dmq-foldable')) return 'no arrow';
     const line = foldButton().children[0].children[0].attributes.d;
     return `${foldButton().attributes['aria-expanded'] === 'true' ? 'open' : 'folded'} / ${foldButton().attributes['aria-label']} / points ${line.includes('8l') ? 'down' : 'up'}`;
   };
@@ -190,10 +188,7 @@ function openPopup(storage, browserName = 'chrome') {
     addEventListener(type, h) { this.handlers[type] = h; },
     focus() { doc.activeElement = this; },
   });
-  const els = {
-    'auto-requeue-on': element(), 'auto-requeue-off': element(), version: element(),
-    'reminder-size-full': element(), 'reminder-size-small': element(), 'reminder-size-hidden': element(),
-  };
+  const els = { 'auto-requeue-on': element(), 'auto-requeue-off': element(), version: element() };
   // What each browser reports for an installed copy: Chrome a 32-letter ID,
   // Firefox the ID from the manifest.
   const runtime = browserName === 'firefox'
@@ -221,17 +216,7 @@ function openPopup(storage, browserName = 'chrome') {
     picked.checked = true; other.checked = false;
     picked.handlers.change();
   };
-  const sizeChoices = { full: els['reminder-size-full'], small: els['reminder-size-small'], hidden: els['reminder-size-hidden'] };
   return {
-    /** Which note size is shown as in force. */
-    get size() { const picked = Object.entries(sizeChoices).filter(([, c]) => c.checked).map(([name]) => name); return picked.length === 1 ? picked[0] : `unclear (${picked.join(',')})`; },
-    /** Picks a note size the way a browser does for radio buttons. */
-    chooseSize(name) {
-      if (sizeChoices[name].checked) return;
-      Object.values(sizeChoices).forEach((c) => { c.checked = false; });
-      sizeChoices[name].checked = true;
-      sizeChoices[name].handlers.change();
-    },
     get on() { return onChoice.checked; },
     /** Which choice is shown as in force, or 'hidden' while the saved setting is still being read. */
     get label() { return !bodyClasses.has('ready') ? 'hidden' : onChoice.checked === offChoice.checked ? 'unclear' : onChoice.checked ? 'On' : 'Off'; },
@@ -583,82 +568,76 @@ function expect(name, actual, wanted) {
 
 
   // ------------------------------------------------------------------
-  // The note's sizes, picked in the popup.
+  // Folding the note with its arrow, and remembering which way it was left.
   {
+    const OTHER = '/en/cs2/room/1-ffffffff-9999-8888-7777-666655554444';
+    const ON = 'Don’t Miss Queue is on. If this match is dodged, you’ll be put back in the queue.';
     const storage = fakeStorage();
-    const popup = openPopup(storage);
+    const savedFold = async () => (await storage.api.storage.local.get({ noteFolded: 'never saved' })).noteFolded;
     const tab = openTab(storage, ROOM);
     await settle();
-    expect('size: Small when nothing has been saved', popup.size, 'small');
     tab.state = 'connecting'; tab.mutate();
-    expect('size as installed: the small note, the button alone', tab.note(), 'small: [Skip this match]');
-    expect('size as installed: nothing has been saved yet', (await storage.api.storage.local.get({ reminderSize: null })).reminderSize, null);
+    expect('as installed: the note is open, sentence and button', tab.note(), `open: ${ON} [Skip this match]`);
+    expect('as installed: its arrow offers to fold it', tab.arrow(), 'open / Don’t Miss Queue: fold the note / points up');
+    expect('as installed: nothing has been saved', await savedFold(), 'never saved');
 
-    popup.chooseSize('full');
-    await settle();
-    expect('size: picking Full saves it', (await storage.api.storage.local.get({ reminderSize: null })).reminderSize, 'full');
-    expect('size full: applies at once, the sentence and the button', tab.note(), 'full: Don’t Miss Queue is on. If this match is dodged, you’ll be put back in the queue. [Skip this match]');
-
-    popup.chooseSize('small');
-    await settle();
-    expect('size: picking Small saves it', (await storage.api.storage.local.get({ reminderSize: null })).reminderSize, 'small');
-    expect('size small: applies at once, the button alone', tab.note(), 'small: [Skip this match]');
-
-    // The fold arrow on the small note.
-    expect('arrow: the full note had none; the small one has it, folded', `${(await (async () => { const full = openTab(fakeStorage({ reminderSize: 'full' }), ROOM); await settle(); full.state = 'connecting'; full.mutate(); return full.arrow(); })())} | ${tab.arrow()}`, 'no arrow | folded / Don’t Miss Queue: show the whole note / points down');
     tab.pressFold();
-    expect('arrow pressed: the sentence is back, with the button', tab.note(), 'opened: Don’t Miss Queue is on. If this match is dodged, you’ll be put back in the queue. [Skip this match]');
-    expect('arrow pressed: it now offers to fold', tab.arrow(), 'open / Don’t Miss Queue: fold the note / points up');
+    expect('arrow pressed: the button alone, at once', tab.note(), 'folded: [Skip this match]');
+    expect('arrow pressed: it now offers to open the note', tab.arrow(), 'folded / Don’t Miss Queue: show the whole note / points down');
     await settle();
-    expect('arrow pressed: nothing is saved, the size is still Small', JSON.stringify(await storage.api.storage.local.get({ reminderSize: null, skippedMatchId: null })), '{"reminderSize":"small","skippedMatchId":null}');
+    expect('arrow pressed: that it is folded is saved', await savedFold(), true);
     tab.mutate(); tab.mutate();
-    expect('arrow pressed: it stays open while the page changes around it', tab.note().startsWith('opened: '), true);
+    expect('folded: it stays folded while the page changes around it', tab.note(), 'folded: [Skip this match]');
     tab.pressReminder();
-    expect('opened, Skip pressed: the skipped sentence, still open', tab.note(), 'opened: Don’t Miss Queue won’t requeue you after this match. [Undo]');
-    tab.pressFold();
-    expect('arrow pressed again: folded, and the button says Skipped', `${tab.note()} | ${tab.arrow()}`, 'small: [Skipped · Undo] | folded / Don’t Miss Queue: show the whole note / points down');
-    tab.pressReminder();
-    await settle();
-    tab.pressFold();
-    popup.chooseSize('full');
-    await settle();
-    expect('opened, then Full picked: the full note, no arrow', `${tab.note().startsWith('full: ')} ${tab.arrow()}`, 'true no arrow');
-    popup.chooseSize('small');
-    await settle();
-    expect('back to Small: folded again', tab.note(), 'small: [Skip this match]');
-    tab.pressFold();
-    tab.state = null; tab.mutate();
-    tab.state = 'connecting'; tab.mutate();
-    expect('opened, then the countdown ends: the next countdown starts folded', tab.note(), 'small: [Skip this match]');
-
-    tab.pressReminder();
-    expect('size small: a skipped match says so on the button', tab.note(), 'small: [Skipped · Undo]');
+    expect('folded, Skip pressed: the button says so itself', tab.note(), 'folded: [Skipped · Undo]');
     await settle();
 
-    popup.chooseSize('hidden');
+    const reloaded = openTab(storage, ROOM);
     await settle();
-    expect('size hidden: a skipped match keeps the small note, so it can be undone', tab.note(), 'small: [Skipped · Undo]');
+    reloaded.state = 'connecting'; reloaded.mutate();
+    expect('folded: a reload of the page comes up folded', reloaded.note(), 'folded: [Skipped · Undo]');
     tab.pressReminder();
-    expect('size hidden: after Undo there is no note', tab.note(), 'none');
     await settle();
-    const reopened = openPopup(storage);
-    await settle();
-    expect('size hidden: reopened popup shows Hidden, and auto requeue still On', `${reopened.size} ${reopened.label}`, 'hidden On');
     tab.state = 'cancelled'; tab.button = tab.makeButton(); tab.mutate();
-    expect('size hidden: a dodge is still requeued', tab.clicks, 1);
+    expect('folded: a dodge is requeued as usual', tab.clicks, 1);
+    tab.goTo(OTHER);
+    tab.state = 'connecting'; tab.button = null; tab.mutate();
+    expect('folded: the next match starts folded too', tab.note(), 'folded: [Skip this match]');
 
-    const fresh = openTab(storage, '/en/cs2/room/1-ffffffff-9999-8888-7777-666655554444');
+    tab.pressFold();
+    expect('arrow pressed again: open, with the sentence', tab.note(), `open: ${ON} [Skip this match]`);
     await settle();
-    fresh.state = 'connecting'; fresh.mutate();
-    expect('size hidden: no note in the next match', fresh.note(), 'none');
-    reopened.chooseSize('full');
+    expect('…and that is saved too', await savedFold(), false);
+    expect('…and another open tab follows at once', reloaded.note(), `open: ${ON} [Skip this match]`);
+    reloaded.pressFold();
     await settle();
-    expect('size: back to Full shows the whole note again', fresh.note().startsWith('full: Don’t Miss Queue is on.'), true);
-    await storage.api.storage.local.set({ reminderSize: 'huge' });
+    expect('folding in one tab folds the other', tab.note(), 'folded: [Skip this match]');
+    const saves = [];
+    storage.api.storage.onChanged.addListener((changes) => saves.push(Object.keys(changes).join()));
+    tab.mutate(); reloaded.mutate();
     await settle();
-    const confused = openPopup(storage);
+    expect('showing the note saves nothing by itself', saves.length, 0);
+  }
+
+  // Version 0.3.0 had a size setting in the popup. A choice made there counts until the arrow is pressed.
+  {
+    for (const [picked, wanted] of [['small', 'folded'], ['hidden', 'folded'], ['full', 'open']]) {
+      const tab = openTab(fakeStorage({ reminderSize: picked }), ROOM);
+      await settle();
+      tab.state = 'connecting'; tab.mutate();
+      expect(`picked ${picked} in 0.3.0: the note is ${wanted}`, tab.note().split(':')[0], wanted);
+    }
+    const storage = fakeStorage({ reminderSize: 'hidden' });
+    const tab = openTab(storage, ROOM);
     await settle();
-    expect('size: a saved value nobody recognises counts as never saved, on the page and in the popup', `${fresh.note()} / ${confused.size}`, 'small: [Skip this match] / small');
+    tab.state = 'connecting'; tab.mutate();
+    tab.pressFold();
+    await settle();
+    const again = openTab(storage, ROOM);
+    await settle();
+    again.state = 'connecting'; again.mutate();
+    expect('picked hidden in 0.3.0, then the arrow pressed: the arrow wins from then on', `${tab.note().split(':')[0]} ${again.note().split(':')[0]}`, 'open open');
+    expect('the popup no longer has that setting', fs.readFileSync(path.join(root, 'popup/popup.html'), 'utf8').includes('reminder-size'), false);
   }
 
   // ------------------------------------------------------------------
@@ -672,7 +651,7 @@ function expect(name, actual, wanted) {
     [['fay', 'party-2'], ['gus', 'party-2'], ['hal', 'party-hal'], ['ivy', 'party-ivy'], ['jo', 'party-jo']],
   ];
   const newWorld = (teams = lineUp()) => ({ service: fakeRelayService(), faceit: fakeFaceit(MATCH, teams) });
-  const player = (me, world, storage = fakeStorage({ reminderSize: 'full' })) => {
+  const player = (me, world, storage = fakeStorage()) => {
     const background = openBackground(storage, 'chrome', { relay: RELAY, service: world.service });
     const tab = openTab(storage, ROOM, { relay: RELAY, background, faceit: world.faceit, me });
     return { me, storage, background, tab, saved: () => storage.api.storage.local.get({ skippedMatchId: null, skippedByParty: false, partySkipSeen: null }) };
@@ -727,14 +706,14 @@ function expect(name, actual, wanted) {
     expect('party: no press, so nothing is stored on the relay', world.service.codes.length, 0);
 
     ana.tab.pressReminder();
-    expect('party: the one who pressed sees it at once', ana.tab.note(), `full: ${SKIPPED} [Undo]`);
+    expect('party: the one who pressed sees it at once', ana.tab.note(), `open: ${SKIPPED} [Undo]`);
     await until(() => ben.tab.reminderAction() === 'Undo' && cy.tab.reminderAction() === 'Undo');
-    expect('party: a party member’s note changes to skipped by the party', ben.tab.note(), `full: ${PARTY_SKIPPED} [Undo]`);
-    expect('party: and so does the third member’s', cy.tab.note(), `full: ${PARTY_SKIPPED} [Undo]`);
+    expect('party: a party member’s note changes to skipped by the party', ben.tab.note(), `open: ${PARTY_SKIPPED} [Undo]`);
+    expect('party: and so does the third member’s', cy.tab.note(), `open: ${PARTY_SKIPPED} [Undo]`);
     expect('party: saved for the member as a party skip', JSON.stringify((({ skippedMatchId, skippedByParty }) => ({ skippedMatchId, skippedByParty }))(await ben.saved())), JSON.stringify({ skippedMatchId: MATCH, skippedByParty: true }));
     expect('party: one press was sent', world.service.count('POST'), 1);
     for (let i = 0; i < 8; i += 1) await settle();
-    expect('party: the one who pressed still reads as their own skip', ana.tab.note(), `full: ${SKIPPED} [Undo]`);
+    expect('party: the one who pressed still reads as their own skip', ana.tab.note(), `open: ${SKIPPED} [Undo]`);
     expect('party: saved for them as their own', (await ana.saved()).skippedByParty, false);
     expect('party: a solo player on the same team is untouched', dee.tab.reminderAction(), 'Skip this match');
     expect('party: the other team’s party is untouched', fay.tab.reminderAction(), 'Skip this match');
@@ -761,11 +740,11 @@ function expect(name, actual, wanted) {
     ana.tab.pressReminder();
     await until(() => ben.tab.reminderAction() === 'Undo');
     ben.tab.pressReminder();
-    expect('undo: the member is armed again at once', ben.tab.note(), `full: ${ARMED} [Skip this match]`);
+    expect('undo: the member is armed again at once', ben.tab.note(), `open: ${ARMED} [Skip this match]`);
     const asked = world.service.count('GET');
     await until(() => world.service.count('GET') >= asked + 6);
     expect('undo: the same party skip does not come back', ben.tab.reminderAction(), 'Skip this match');
-    expect('undo: the one who pressed Skip is still skipped', ana.tab.note(), `full: ${SKIPPED} [Undo]`);
+    expect('undo: the one who pressed Skip is still skipped', ana.tab.note(), `open: ${SKIPPED} [Undo]`);
     expect('undo: nothing was sent for the undo', world.service.count('POST'), 1);
 
     const benReloaded = player('ben', world, ben.storage);
@@ -779,14 +758,14 @@ function expect(name, actual, wanted) {
     expect('undo by the one who pressed: only their own note changes', `${ana.tab.reminderAction()} / ${world.service.count('POST')} sent`, 'Skip this match / 1 sent');
     ana.tab.pressReminder();
     await until(() => ben.tab.reminderAction() === 'Undo');
-    expect('a new press reaches the party again', `${ben.tab.note()} / ${world.service.count('POST')} sent`, `full: ${PARTY_SKIPPED} [Undo] / 2 sent`);
+    expect('a new press reaches the party again', `${ben.tab.note()} / ${world.service.count('POST')} sent`, `open: ${PARTY_SKIPPED} [Undo] / 2 sent`);
     ben.tab.pressReminder();
     await settle();
     ben.tab.pressReminder();
     await until(() => world.service.count('POST') === 3);
-    expect('a member who then skips too reads as their own skip', ben.tab.note(), `full: ${SKIPPED} [Undo]`);
+    expect('a member who then skips too reads as their own skip', ben.tab.note(), `open: ${SKIPPED} [Undo]`);
     for (let i = 0; i < 8; i += 1) await settle();
-    expect('…and the first presser is not relabelled by it', ana.tab.note(), `full: ${SKIPPED} [Undo]`);
+    expect('…and the first presser is not relabelled by it', ana.tab.note(), `open: ${SKIPPED} [Undo]`);
   }
 
   // A tab in the background does not ask, and the dodge asks one last time.
@@ -808,7 +787,7 @@ function expect(name, actual, wanted) {
 
     cy.tab.setHidden(false);
     await until(() => cy.tab.reminderAction() === 'Undo');
-    expect('coming back to the tab asks at once', cy.tab.note(), `full: ${PARTY_SKIPPED} [Undo]`);
+    expect('coming back to the tab asks at once', cy.tab.note(), `open: ${PARTY_SKIPPED} [Undo]`);
 
     dodge(ben);
     expect('dodge in a background tab: Play is not pressed before the relay is asked', ben.tab.clicks, 0);
@@ -858,10 +837,10 @@ function expect(name, actual, wanted) {
     world.service.mode = 'down';
     ana.tab.pressReminder();
     await until(() => world.service.count('POST') >= 1);
-    expect('relay unreachable on Skip: your own note still changes', ana.tab.note(), `full: ${SKIPPED} [Undo]`);
+    expect('relay unreachable on Skip: your own note still changes', ana.tab.note(), `open: ${SKIPPED} [Undo]`);
     world.service.mode = 'up';
     await until(() => ben.tab.reminderAction() === 'Undo');
-    expect('…and the press is sent again once the relay is back', ben.tab.note(), `full: ${PARTY_SKIPPED} [Undo]`);
+    expect('…and the press is sent again once the relay is back', ben.tab.note(), `open: ${PARTY_SKIPPED} [Undo]`);
 
     const other = newWorld();
     const [fay, gus] = ['fay', 'gus'].map((me) => player(me, other));
@@ -956,26 +935,20 @@ function expect(name, actual, wanted) {
     expect('extension reloaded under the page: a dodge is still requeued', orphan.tab.clicks, 1);
   }
 
-  // The note's sizes with a party skip.
+  // A party skip on a folded note.
   {
     const world = newWorld();
-    const benStorage = fakeStorage({ reminderSize: 'hidden' });
-    const cyStorage = fakeStorage(); // as installed: Small
-    const ana = player('ana', world), ben = player('ben', world, benStorage), cy = player('cy', world, cyStorage);
-    await countdown(ana, ben, cy);
-    expect('hidden: no note during the countdown', ben.tab.note(), 'none');
-    expect('as installed (small): the button alone', cy.tab.note(), 'small: [Skip this match]');
+    const ana = player('ana', world), ben = player('ben', world, fakeStorage({ noteFolded: true }));
+    await countdown(ana, ben);
+    expect('folded: the button alone', ben.tab.note(), 'folded: [Skip this match]');
     ana.tab.pressReminder();
-    await until(() => ben.tab.reminderShown && cy.tab.reminderAction() === 'Undo');
-    expect('hidden: a party skip brings up the small note, so it can be seen and undone', ben.tab.note(), 'small: [Skipped by your party · Undo]');
+    await until(() => ben.tab.reminderAction() === 'Undo');
+    expect('folded: a party skip says so on the button', ben.tab.note(), 'folded: [Skipped by your party · Undo]');
     ben.tab.pressFold();
-    expect('hidden: that note has the arrow too, and opens to say what it is', ben.tab.note(), `opened: ${PARTY_SKIPPED} [Undo]`);
+    expect('…and opening the note gives the sentence about the party', ben.tab.note(), `open: ${PARTY_SKIPPED} [Undo]`);
     ben.tab.pressFold();
-    expect('small: a party skip says so on the button', cy.tab.note(), 'small: [Skipped by your party · Undo]');
-    ben.tab.pressReminder();
-    expect('hidden: Undo puts the note away again', ben.tab.note(), 'none');
-    cy.tab.pressReminder(); await settle(); cy.tab.pressReminder();
-    expect('small: your own skip reads Skipped', cy.tab.note(), 'small: [Skipped · Undo]');
+    ben.tab.pressReminder(); await settle(); ben.tab.pressReminder();
+    expect('folded: your own skip reads Skipped', ben.tab.note(), 'folded: [Skipped · Undo]');
   }
 
   // The background script's side of it.
