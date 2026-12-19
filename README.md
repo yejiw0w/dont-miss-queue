@@ -28,7 +28,8 @@ FACEIT's own requeue button for you as soon as it appears.
 
 ## Install
 
-**Chrome:** Don't Miss Queue is on the Chrome Web Store.
+**Chrome:** get it from the
+[Chrome Web Store](https://chromewebstore.google.com/detail/dont-miss-queue/glnbfblojcmjokdghbciochnilgihock).
 
 **From source:** download this repository, open `chrome://extensions`, turn on
 Developer mode, choose **Load unpacked** and pick the `extension` folder. There
@@ -101,7 +102,7 @@ browser and in real Chrome windows. FACEIT itself is never contacted.
 
 ## Credits
 
-- The idea for an automatic requeue came from RetroDonkey.
+- Thanks to my friend RetroDonkey for the idea. He missed one-too-many queues.
 - The popup is set in [Cooper\*](https://github.com/indestructibletype/Cooper)
   by Indestructible Type and Courier Prime Sans by
   [Quote-Unquote Apps](http://quoteunquoteapps.com), both under the SIL Open
