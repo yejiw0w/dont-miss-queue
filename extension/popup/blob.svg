@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" preserveAspectRatio="none">
+  <!-- An uneven, hand-cut looking oval. popup.css uses it as a mask, so its
+       colour comes from the stylesheet and it stretches to fit the word. -->
+  <path d="M12,50 C9,27 36,9 76,6 C112,3 162,5 184,23 C199,36 197,69 177,84 C151,98 99,96 62,94 C33,92 15,76 12,50 Z"/>
+</svg>

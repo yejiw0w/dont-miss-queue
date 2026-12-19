@@ -1,0 +1,232 @@
+/* The popup is the extension's name and its settings. The name echoes the
+   first one. Each setting is laid out like a row of Big Walk's settings menu:
+   a small label, then its choices side by side with a slash between them.
+   Colours are FACEIT's own, so it sits next to the site without standing out. */
+
+/* Cooper* Medium by Indestructible Type, a free revival of Oswald Cooper's
+   typeface. It ships with the extension under the licence in
+   fonts/Cooper-LICENSE.txt. */
+@font-face {
+  font-family: "Cooper";
+  src: url("../fonts/Cooper-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+
+/* Courier Prime Sans by Quote-Unquote Apps, for the version number: the
+   typewriter face Big Walk's menu sets its own version number in. The file is
+   the maker's own, unchanged, under the licence in
+   fonts/Courier-Prime-Sans-LICENSE.md. */
+@font-face {
+  font-family: "Courier Prime Sans";
+  src: url("../fonts/Courier-Prime-Sans.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Sampled from faceit.com. */
+  --bg: #121212;
+  --text: #f1f1f1;
+  --muted: #a7a7a7;
+  --faint: #5d5d5d;
+  --on: #ff4b00;
+
+  /* The blob behind the choice you point at, and its darker look while the
+     mouse button is down. */
+  --blob: #2e2e2e;
+  --blob-pressed: #232323;
+
+  --serif: "Cooper", Georgia, serif;
+  --mono: "Courier Prime Sans", ui-monospace, Menlo, Consolas, monospace;
+}
+
+body {
+  position: relative;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 16px 18px 8px;
+  width: 300px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--serif);
+}
+
+.wordmark {
+  margin: 0;
+  font-size: 17px;
+  font-weight: normal;
+  line-height: 1.25;
+}
+
+/* The name echoes the setting. While auto requeue is on, Don't is orange.
+   While it is off, Don't is crossed out and faint, and what is left reads
+   Miss Queue. It only echoes: the two choices below are what you press.
+   Like them, the name stays out of sight for the instant before the saved
+   setting has been read (see popup.js), so it never shows the wrong one. */
+body:has(#auto-requeue-on:checked) .dont {
+  color: var(--on);
+}
+
+body:has(#auto-requeue-off:checked) .dont {
+  color: var(--faint);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+body:not(.ready) .wordmark {
+  visibility: hidden;
+}
+
+/* The version number, small in the corner. It is also the link to the
+   extension's page in the store. It stays still when pointed at: only the
+   cursor changes. Courier Prime Sans is small on its body and already widely
+   spaced, so it is set at 12px with no extra letter-spacing. */
+.version {
+  position: absolute;
+  top: 9px;
+  right: 12px;
+  color: var(--faint);
+  font: 12px/1 var(--mono);
+  text-decoration: none;
+  outline: none;
+  cursor: pointer;
+}
+
+/* The setting's label: small capitals in the typewriter face, above the
+   choices and lined up with the name. */
+.label {
+  margin-top: 15px;
+  color: var(--muted);
+  font: 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* The choices share the row half and half and reach the popup's edges, so
+   each is a large thing to press. They stay out of sight for the instant
+   before the saved setting has been read (see popup.js), so the popup never
+   opens showing neither or the wrong one. */
+.choices {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin: 1px -18px 0;
+}
+
+body:not(.ready) .choices {
+  visibility: hidden;
+}
+
+/* A setting with three choices. Equal thirds would leave the longest word's
+   blob no room, so each choice is as wide as its word plus an equal share of
+   what is left over, which also makes the gaps between the words equal. */
+.choices.of-three {
+  display: flex;
+}
+
+.of-three .choice {
+  flex: 1 1 auto;
+}
+
+.choice {
+  display: flex;
+  justify-content: center;
+  padding: 7px 0 10px;
+  isolation: isolate;
+  cursor: pointer;
+}
+
+/* The real radio buttons do the work (one choice at a time, arrow keys,
+   screen readers) and are kept out of sight; the words are what you see. */
+.choice input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.word {
+  position: relative;
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+/* The choice in force is underlined, as in Big Walk's menu, and lit: orange
+   for On, white for Off. The other one stays grey. */
+.choice input:checked + .word {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+
+#auto-requeue-on:checked + .word {
+  color: var(--on);
+}
+
+/* What picking Hidden costs you, in one very small line under the sizes. It
+   is there only while Hidden is the choice in force, and the popup grows by
+   that one line to make room for it. Everything above stays where it was. */
+.warning {
+  display: none;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+body.ready:has(#reminder-size-hidden:checked) .warning {
+  display: block;
+}
+
+/* The slash between the choices: tall, thin and leaning, drawn as a line. */
+.slash {
+  width: 1.5px;
+  height: 30px;
+  background: var(--faint);
+  transform: rotate(18deg);
+}
+
+/* A quiet, hand-cut grey blob sits behind the choice you are pointing at, as
+   in Big Walk's menu. It is the same grey whichever choice it is behind, and
+   the words keep their colours, so orange only ever means On. While the mouse
+   button is down the blob is a shade darker, and it goes back when the button
+   comes up. Tab and the arrow keys show the same blob on
+   the choice the keyboard is on. That only happens once a key has been used
+   (see popup.js), because a choice has focus from the moment the popup opens.
+   Nothing is animated: each look is there or it isn't. */
+.word::after {
+  content: "";
+  position: absolute;
+  inset: -7px -17px -9px;
+  z-index: -1;
+  visibility: hidden;
+  background: var(--blob);
+  -webkit-mask: url("blob.svg") center / 100% 100% no-repeat;
+  mask: url("blob.svg") center / 100% 100% no-repeat;
+  transform: rotate(-1.5deg);
+}
+
+.choice:hover .word::after,
+.keyboard .choice:focus-within .word::after {
+  visibility: visible;
+}
+
+.choice:active .word::after {
+  background: var(--blob-pressed);
+}
+
+/* Keyboard focus underlines the version number, as a link. */
+.keyboard .version:focus {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}

@@ -1,0 +1,132 @@
+/* The popup is one line: the extension's name, which is also its switch.
+   Colours are FACEIT's own, so it sits next to the site without standing out. */
+
+/* Cooper* Medium by Indestructible Type, a free revival of Oswald Cooper's
+   typeface. It ships with the extension under the licence in
+   fonts/Cooper-LICENSE.txt. */
+@font-face {
+  font-family: "Cooper";
+  src: url("../fonts/Cooper-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+
+/* Courier Prime Sans by Quote-Unquote Apps, for the version number: the
+   typewriter face Big Walk's menu sets its own version number in. The file is
+   the maker's own, unchanged, under the licence in
+   fonts/Courier-Prime-Sans-LICENSE.md. */
+@font-face {
+  font-family: "Courier Prime Sans";
+  src: url("../fonts/Courier-Prime-Sans.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Sampled from faceit.com. */
+  --bg: #121212;
+  --text: #f1f1f1;
+  --muted: #a7a7a7;
+  --faint: #5d5d5d;
+  --on: #ff4b00;
+
+  --serif: "Cooper", Georgia, serif;
+  --mono: "Courier Prime Sans", ui-monospace, Menlo, Consolas, monospace;
+}
+
+body {
+  position: relative;
+  margin: 0;
+  width: 300px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--serif);
+}
+
+/* The version number, small in the corner. It is also the link to the
+   extension's page in the store. It stays still when pointed at: only the
+   cursor changes. Courier Prime Sans is small on its body and already widely
+   spaced, so it is set at 12px with no extra letter-spacing. */
+.version {
+  position: absolute;
+  top: 9px;
+  right: 12px;
+  color: var(--faint);
+  font: 12px/1 var(--mono);
+  text-decoration: none;
+  outline: none;
+  cursor: pointer;
+}
+
+/* The name is the switch, and the whole popup is its button. Switched on it
+   reads Don't Miss Queue, with Don't in orange. Switched off, Don't is struck
+   out and what is left reads Miss Queue. */
+.item {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 19px 18px 17px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.name {
+  display: inline-block;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.dont {
+  color: var(--on);
+}
+
+.item[aria-checked="false"] .name {
+  color: var(--muted);
+}
+
+.item[aria-checked="false"] .dont {
+  color: var(--faint);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+/* Pointing at the popup shows what a press will do. Switched on, a line
+   appears across Don't; switched off, the line goes. Nothing else changes and
+   nothing is animated: the line is there or it isn't.
+   After a press the popup is "settled" (see popup.js) and holds still until
+   the pointer leaves, so what you see is the result of the press and not a
+   preview of the next one. */
+.item[aria-checked="true"]:not(.settled):hover .dont {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.item[aria-checked="false"]:not(.settled):hover .dont {
+  text-decoration: none;
+}
+
+/* The name stays out of sight for the instant before the saved setting has
+   been read, so the popup never opens showing the wrong one (see popup.js). */
+body:not(.ready) .name {
+  visibility: hidden;
+}
+
+/* Keyboard focus underlines the name, or the version number. It only shows
+   once Tab has been used (see popup.js), because the name has focus from the
+   moment the popup opens. */
+.keyboard .item:focus .name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+.keyboard .version:focus {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}

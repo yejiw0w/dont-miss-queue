@@ -1,0 +1,14 @@
+# macOS folder settings
+.DS_Store
+
+# what the checks write: pictures, preview pages, each run's output
+checks/output/
+
+# the deploy tool's own cache
+relay/.wrangler/
+
+node_modules/
+__pycache__/
+
+# working notes that stay on this computer
+LOCAL-NOTES.md

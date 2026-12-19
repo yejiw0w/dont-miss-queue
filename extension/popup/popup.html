@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Don't Miss Queue</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <h1 class="wordmark"><span class="dont">Don’t</span> Miss Queue</h1>
+
+    <!-- Each setting is laid out like a row of Big Walk's settings menu: a
+         small label, then every choice side by side with a slash between. -->
+    <div class="setting" role="radiogroup" aria-labelledby="auto-requeue-label">
+      <div class="label" id="auto-requeue-label">Auto requeue</div>
+      <div class="choices">
+        <label class="choice">
+          <input type="radio" name="auto-requeue" id="auto-requeue-on">
+          <span class="word">On</span>
+        </label>
+        <span class="slash" aria-hidden="true"></span>
+        <label class="choice">
+          <input type="radio" name="auto-requeue" id="auto-requeue-off">
+          <span class="word">Off</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- How much of the note in the match room is shown. -->
+    <div class="setting" role="radiogroup" aria-labelledby="reminder-size-label">
+      <div class="label" id="reminder-size-label">Match room note</div>
+      <div class="choices of-three">
+        <label class="choice">
+          <input type="radio" name="reminder-size" id="reminder-size-full">
+          <span class="word">Full</span>
+        </label>
+        <span class="slash" aria-hidden="true"></span>
+        <label class="choice">
+          <input type="radio" name="reminder-size" id="reminder-size-small">
+          <span class="word">Small</span>
+        </label>
+        <span class="slash" aria-hidden="true"></span>
+        <label class="choice">
+          <input type="radio" name="reminder-size" id="reminder-size-hidden" aria-describedby="hidden-warning">
+          <span class="word">Hidden</span>
+        </label>
+      </div>
+      <!-- On the page only while Hidden is the choice in force. -->
+      <p class="warning" id="hidden-warning">You can’t skip the requeue for a dodge you want.</p>
+    </div>
+
+    <!-- After the setting, so Tab reaches the setting first. It is placed in
+         the corner by the stylesheet, wherever it comes in this file. -->
+    <a class="version" id="version" target="_blank" rel="noopener noreferrer"></a>
+
+    <script src="../shared/settings.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

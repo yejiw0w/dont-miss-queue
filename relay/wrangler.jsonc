@@ -1,0 +1,21 @@
+// Settings for deploying the relay to Cloudflare Workers with
+//   npx wrangler deploy
+// run from this folder. See "The party relay" in the README one folder up.
+{
+  "name": "dont-miss-queue-relay",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+
+  // Served at https://dont-miss-queue-relay.<your subdomain>.workers.dev
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // Nothing about requests is logged.
+  "observability": { "enabled": false },
+
+  // The small store behind each code (the PartySkip class in src/index.js).
+  "durable_objects": {
+    "bindings": [{ "name": "SKIPS", "class_name": "PartySkip" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PartySkip"] }]
+}

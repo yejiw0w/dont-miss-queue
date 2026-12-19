@@ -1,0 +1,60 @@
+{
+  "manifest_version": 3,
+  "name": "Don't Miss Queue",
+  "version": "0.3.0",
+  "description": "Puts you back in the FACEIT queue the moment a match is dodged.",
+
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+
+  "action": {
+    "default_title": "Don't Miss Queue",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+
+  "permissions": ["storage"],
+
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "scripts": [
+      "shared/settings.js",
+      "shared/relay-address.js",
+      "background/toolbar-icon.js",
+      "background/party-relay.js"
+    ]
+  },
+
+  "content_scripts": [
+    {
+      "matches": ["https://www.faceit.com/*"],
+      "css": ["content/reminder.css"],
+      "js": [
+        "shared/settings.js",
+        "shared/relay-address.js",
+        "content/faceit-page.js",
+        "content/reminder.js",
+        "content/party-skip.js",
+        "content/auto-requeue.js",
+        "content/main.js"
+      ]
+    }
+  ],
+
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "dontmissq@faceit-plugins",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["websiteActivity"]
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Don't Miss Queue</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <button class="item" id="auto-requeue" type="button" role="switch" aria-checked="false" aria-label="Don’t Miss Queue: auto requeue" autofocus>
+      <span class="name"><span class="dont">Don’t</span> Miss Queue</span>
+    </button>
+
+    <!-- After the switch, so Tab reaches the switch first. It is placed in the
+         corner by the stylesheet, wherever it comes in this file. -->
+    <a class="version" id="version" target="_blank" rel="noopener noreferrer"></a>
+
+    <script src="../shared/settings.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

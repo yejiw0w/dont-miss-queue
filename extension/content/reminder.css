@@ -1,0 +1,181 @@
+/* The reminder that sits under FACEIT's "Time to connect" countdown. It is
+   drawn like FACEIT's own cards (same grey, same corners, the page's font) so
+   it reads as part of the match room. Every name starts with dmq- so nothing
+   here can touch FACEIT's own styles. */
+
+.dmq-reminder {
+  margin: 0 0 24px;
+  padding: 12px 14px 6px;
+  border-radius: 4px;
+  background: #1d1d1d;
+  color: #a7a7a7;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+/* The wordings share one spot, and the hidden ones still take up room, so
+   the box keeps its height when the wording changes. One shows at a time:
+   on, skipped by you, or skipped by your party. */
+.dmq-reminder-texts {
+  display: grid;
+}
+
+.dmq-reminder-text {
+  grid-area: 1 / 1;
+  margin: 0;
+  visibility: hidden;
+}
+
+.dmq-reminder-text strong {
+  color: #f1f1f1;
+  font-weight: 600;
+}
+
+.dmq-reminder:not(.dmq-skipped) .dmq-when-armed,
+.dmq-reminder.dmq-skipped:not(.dmq-by-party) .dmq-when-skipped,
+.dmq-reminder.dmq-by-party .dmq-when-party-skipped {
+  visibility: visible;
+}
+
+/* The button is small orange capitals with FACEIT's own highlight behind it:
+   the faint orange wash its text buttons get, with the strengths read from
+   faceit.com on 17 Dec 2026. The wash deepens from pointing (8%) to keyboard
+   focus (16%, with a thin outline) to pressing (24%), and has FACEIT's 4px
+   corners. The lettering is smaller than FACEIT's own buttons (12px against
+   their 14px), which were too big for a card this size.
+   The button spans the card, 6px in from its sides and bottom, so it stays
+   under the pointer when its label changes.
+   One more thing differs from FACEIT's: theirs fades between those washes
+   over 0.15s, and this one changes at once, like everything else here. */
+.dmq-reminder-action {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(100% + 16px);
+  height: 28px;
+  margin: 7px -8px 0;
+  border-radius: 4px;
+  color: #ff4b00;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.dmq-reminder-action:hover {
+  background-color: rgb(255 75 0 / 0.08);
+}
+
+.dmq-reminder-action:focus-visible {
+  background-color: rgb(255 75 0 / 0.16);
+  outline: 1px solid #ff4b00;
+  outline-offset: 1px;
+}
+
+.dmq-reminder-action:active {
+  background-color: rgb(255 75 0 / 0.24);
+}
+
+/* The small size, picked in the popup: the button alone, in a card with the
+   same 6px above and below it that the button has under it in the full one.
+   The sentences are gone, so a skipped match says so on the button itself, in
+   the card's own grey lettering in front of the orange Undo: "Skipped · Undo".
+   The button stops 30px short of each side, which leaves the right-hand corner
+   to the fold arrow and keeps the label in the middle of the card. */
+.dmq-reminder.dmq-small {
+  padding: 6px;
+}
+
+.dmq-small .dmq-reminder-texts {
+  display: none;
+}
+
+.dmq-small .dmq-reminder-action {
+  width: calc(100% - 60px);
+  margin: 0 30px;
+}
+
+.dmq-reminder-action-status {
+  display: none;
+  color: #a7a7a7;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.dmq-small.dmq-skipped .dmq-reminder-action-status {
+  display: inline;
+}
+
+.dmq-reminder-action-status::after {
+  content: "·";
+  margin: 0 7px;
+}
+
+/* The fold arrow in the corner of the small note. It opens the note to its
+   sentence, so you can see what the button belongs to, and folds it again.
+   It is 8px in from the top and the right whether the note is folded or
+   open, so it is still under the pointer for the second press. Open, the
+   sentence keeps clear of it.
+   It is grey, not orange, because it changes nothing about the match. Its
+   highlight has the same three strengths as the button's. */
+.dmq-reminder-fold {
+  all: unset;
+  display: none;
+  box-sizing: border-box;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.dmq-foldable {
+  position: relative;
+}
+
+.dmq-foldable .dmq-reminder-fold {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dmq-foldable .dmq-reminder-texts {
+  padding-right: 22px;
+}
+
+.dmq-reminder-fold svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: #a7a7a7;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dmq-reminder-fold:hover {
+  background-color: rgb(255 255 255 / 0.08);
+}
+
+.dmq-reminder-fold:focus-visible {
+  background-color: rgb(255 255 255 / 0.16);
+  outline: 1px solid #a7a7a7;
+  outline-offset: 1px;
+}
+
+.dmq-reminder-fold:active {
+  background-color: rgb(255 255 255 / 0.24);
+}
