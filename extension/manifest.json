@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Don't Miss Queue",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Puts you back in the FACEIT queue the moment a match is dodged.",
 
   "icons": {

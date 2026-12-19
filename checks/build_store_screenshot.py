@@ -48,11 +48,9 @@ def popup_document():
     page = page.replace('<link rel="stylesheet" href="popup.css">', f"<style>{css}</style>")
     page = page.replace('<script src="../shared/settings.js"></script>', "")
     page = page.replace('<script src="popup.js"></script>', "")
-    # popup.js would do these things: show the choices, pick On and a note size, fill in the version.
+    # popup.js would do these three things: show the choices, pick On, fill in the version.
     page = page.replace("<body>", '<body class="ready">')
     page = page.replace('id="auto-requeue-on"', 'id="auto-requeue-on" checked')
-    assert 'id="reminder-size-full"' in page
-    page = page.replace('id="reminder-size-full"', 'id="reminder-size-full" checked')
     page = page.replace('rel="noopener noreferrer"></a>', f'rel="noopener noreferrer">v{manifest["version"]}</a>')
     assert "<style>" in page and 'class="ready"' in page and "checked" in page and f'v{manifest["version"]}' in page
     return page
@@ -110,7 +108,7 @@ BODY_MAIN = f"""<div class="pitch">
 <script>
 {reminder_js}
 function placeUnderCountdown(element) {{ document.getElementById('timer').after(element); }}
-createReminder(() => {{}}).show({{ skipped: false, byParty: false, small: false }});
+createReminder(() => {{}}).show({{ skipped: false, byParty: false, folded: false }});
 </script>
 """
 
@@ -118,6 +116,7 @@ BODY_SKIP = f"""<div class="pitch">
   <div class="brand"><img src="{icon_uri}" alt=""><span><span class="dont">Don’t</span> Miss Queue</span></div>
   <h1 class="headline">Want the dodge? Skip that one match.</h1>
   <p class="sub">One press leaves this match alone, and Undo takes it back. Don’t Miss Queue stays on for your next match.</p>
+  <p class="sub also">In a party? Pressing Skip does it for everyone else who has the extension too.</p>
 </div>
 
 <div class="shots solo">
@@ -135,7 +134,7 @@ BODY_SKIP = f"""<div class="pitch">
 <script>
 {reminder_js}
 function placeUnderCountdown(element) {{ document.getElementById('timer').after(element); }}
-createReminder(() => {{}}).show({{ skipped: true, byParty: false, small: false }});
+createReminder(() => {{}}).show({{ skipped: true, byParty: false, folded: false }});
 </script>
 """
 
@@ -156,13 +155,14 @@ body {{ position: relative; background: #0b0b0b; color: #f1f1f1; font: 16px/1.5 
 .brand .dont {{ color: #ff4b00; }}  /* the name as the popup shows it while switched on */
 .headline {{ margin: 0 0 26px; font: 500 58px/1.07 "Cooper", Georgia, serif; letter-spacing: -0.005em; }}
 .sub {{ margin: 0; max-width: 450px; color: #a7a7a7; font-size: 20px; line-height: 1.5; }}
+.sub.also {{ margin-top: 18px; }}
 
-.shots {{ position: absolute; left: 668px; top: 46px; width: 540px; }}
+.shots {{ position: absolute; left: 668px; top: 40px; width: 540px; }}
 .caption {{ margin: 0 0 12px; color: #6f6f6f; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }}
 .frame {{ border-radius: 10px; background: #060606; box-shadow: 0 0 0 1px #ffffff24, 0 18px 50px #000; overflow: hidden; }}
 
 /* A plain stand-in for the middle of FACEIT's match room, drawn 1.4 times its real size. */
-.room-frame {{ width: 540px; height: 290px; margin-bottom: 22px; }}
+.room-frame {{ width: 540px; height: 424px; margin-bottom: 28px; }}
 .shots:not(.solo) .room {{ padding-top: 18px; }}
 .room {{ width: 345px; padding: 22px 20px 0; transform: scale(1.4); transform-origin: top left; text-align: center; color: #cccccc; }}
 .room h6 {{ margin: 0 0 8px; font: 600 16px/1.25 system-ui, sans-serif; color: #cccccc; }}
@@ -177,11 +177,17 @@ body {{ position: relative; background: #0b0b0b; color: #f1f1f1; font: 16px/1.5 
 .shots.solo .room {{ transform: scale(1.485); }}
 
 /* The popup, drawn 1.8 times its real size. */
-.popup-frame {{ width: 540px; height: 335px; }}
-.popup-frame iframe {{ display: block; width: 300px; height: 186px; border: 0; transform: scale(1.8); transform-origin: top left; }}
+.popup-frame {{ width: 540px; height: 209px; }}
+.popup-frame iframe {{ display: block; width: 300px; height: 116px; border: 0; transform: scale(1.8); transform-origin: top left; }}
 
 /* The extension's own stylesheet for the reminder, unchanged. */
 {reminder_css}
+
+/* One thing is left out of the store pictures: the fold arrow in the note's
+   corner. At this size it draws the eye away from the sentence. Without it the
+   sentence has the whole width again. */
+.dmq-reminder-fold {{ display: none; }}
+.dmq-reminder-texts {{ padding-right: 0; }}
 </style>
 </head>
 <body>
