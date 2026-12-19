@@ -12,3 +12,7 @@ __pycache__/
 
 # working notes that stay on this computer
 LOCAL-NOTES.md
+
+# the store listing text and the ZIPs uploaded to the store stay on this computer
+store-listing.md
+dist/
